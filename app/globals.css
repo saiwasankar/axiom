@@ -413,7 +413,7 @@ main {
   border-radius: 21px;
   background:
     linear-gradient(90deg, #0b122688 0%, #0b122624 46%, transparent 67%),
-    url(/night.png) center 54% / cover;
+    linear-gradient(transparent,transparent) center 54% / cover;
   border: 1px solid #43547c66;
   overflow: hidden;
   box-shadow: 0 10px 50px #417df50c;
@@ -1200,7 +1200,7 @@ textarea::placeholder {
     min-height: 164px;
     border-radius: 16px;
     background-position: 62% center;
-    background-image: linear-gradient(90deg, #081125ae, #0c123240 70%, transparent), url(/night.png);
+    background-image: linear-gradient(90deg, #081125ae, #0c123240 70%, transparent), linear-gradient(transparent,transparent);
   }
   .hero h1 {
     font-size: clamp(23px, 6vw, 31px);
@@ -1518,7 +1518,7 @@ textarea::placeholder {
 .tile[data-card='Daily progress'] {
   background:
     linear-gradient(90deg, #10182ae6, #10122766),
-    url(/night.png) center/cover;
+    linear-gradient(transparent,transparent) center/cover;
   border-color: #475880;
 }
 .dateFeature,

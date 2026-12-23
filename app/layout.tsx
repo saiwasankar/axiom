@@ -1,12 +1,14 @@
 import '@fontsource-variable/inter'
 import '@xyflow/react/dist/style.css'
 import './globals.css'
+import '@fontsource-variable/google-sans-flex'
+import './redesign.css'
 export const metadata = {
-  title: 'AXIOM',
+  title: 'AXIOM — 2027',
   description: 'AXIOM • Small actions compound.',
   manifest: '/manifest.webmanifest',
 }
-export const viewport = { themeColor: '#0B0D12', width: 'device-width', initialScale: 1 }
+export const viewport = { themeColor: '#0b0c10', width: 'device-width', initialScale: 1 }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">

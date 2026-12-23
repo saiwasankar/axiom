@@ -13,6 +13,7 @@ const loading = () => <p className="empty">Loading…</p>
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
+const TodoDock = dynamic(() => import('@/components/TodoDock'))
 const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 export default function App() {
@@ -270,6 +271,7 @@ function Workspace() {
               <Views />
             )}
           </motion.div>
+          <TodoDock />
         </Shell>
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (
