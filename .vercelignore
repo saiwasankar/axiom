@@ -1,0 +1,7 @@
+.pnpm-store
+node_modules
+.next
+.env*
+test-results
+playwright-report
+*.tsbuildinfo
