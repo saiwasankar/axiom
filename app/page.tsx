@@ -6,6 +6,7 @@ import { Dashboard } from '@/components/Dashboard'
 import { Shell } from '@/components/Shell'
 import { local, span, between } from '@/lib/dates'
 import { isFinance, empty, make, dataSchema, periods, type Period, type Entry, type Data } from '@/lib/model'
+import { annualGoals } from '@/lib/annual'
 import { completed, occurs } from '@/lib/engine'
 import { cloud, misconfigured, readData, writeData } from '@/lib/storage'
 import dynamic from 'next/dynamic'
@@ -18,6 +19,20 @@ const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
 const YearPlan = dynamic(() => import('@/components/YearPlan'))
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 const localSessionKey = 'axiom.local-session'
+const auroraPalettes = ['teal', 'violet', 'blue'] as const
+
+function applyAuroraPalette(newLogin = false) {
+  const key = 'axiom.aurora-palette'
+  const previous = auroraPalettes.findIndex((palette) => palette === localStorage.getItem(key))
+  const active = auroraPalettes.find((palette) => palette === sessionStorage.getItem(key))
+  const palette = newLogin
+    ? auroraPalettes[(previous + 1) % auroraPalettes.length]
+    : (active ?? auroraPalettes[Math.max(previous, 0)])
+  document.documentElement.dataset.auroraPalette = palette
+  sessionStorage.setItem(key, palette)
+  if (newLogin || previous < 0) localStorage.setItem(key, palette)
+}
+
 export default function App() {
   const [user, setUser] = useState<string | null>(null),
     [error, setError] = useState('')
@@ -29,12 +44,20 @@ export default function App() {
       return
     }
     if (!cloud) {
-      setUser(sessionStorage.getItem(localSessionKey) === 'true' ? 'device' : '')
+      const localSession = sessionStorage.getItem(localSessionKey) === 'true'
+      if (localSession) applyAuroraPalette()
+      setUser(localSession ? 'device' : '')
       return
     }
-    const { data } = cloud.auth.onAuthStateChange((_, session) => {
+    let previousAccount: string | null = null
+    const { data } = cloud.auth.onAuthStateChange((event, session) => {
       const account = session?.user
-      setUser(account?.email && account.email_confirmed_at ? account.id : '')
+      const accountId = account?.email && account.email_confirmed_at ? account.id : ''
+      if (accountId) {
+        applyAuroraPalette(event === 'SIGNED_IN' && previousAccount !== null && accountId !== previousAccount)
+      }
+      previousAccount = accountId
+      setUser(accountId)
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -46,6 +69,7 @@ export default function App() {
     <EmailLogin
       onLocalContinue={() => {
         if (cloud || misconfigured) return
+        applyAuroraPalette(true)
         sessionStorage.setItem(localSessionKey, 'true')
         setUser('device')
       }}
@@ -151,12 +175,19 @@ function Workspace() {
       </div>
     )
   if (!data) return loading()
-  const prefs = data.prefs,
-    actual = day || today,
-    range = span(actual, period)
-  const all = data.records.filter((x) => !x.deleted),
-    rows = all.filter((x) => !isFinance(x.kind)),
-    selected = rows.filter((r) => between(r.day, range))
+  const prefs = data.prefs
+  const all = data.records.filter((x) => !x.deleted)
+  const rows = all.filter((x) => !isFinance(x.kind))
+  const currentYear = today.slice(0, 4)
+  const nextPlanYear =
+    period === 'Yearly' && !day && !annualGoals(rows, today).length
+      ? [...new Set(rows.filter((r) => r.kind === 'goal' && !r.parent).map((r) => r.day.slice(0, 4)))]
+          .sort()
+          .find((year) => year > currentYear && annualGoals(rows, year + '-01-01').length)
+      : undefined
+  const actual = day || (nextPlanYear ? nextPlanYear + '-01-01' : today)
+  const range = span(actual, period)
+  const selected = rows.filter((r) => between(r.day, range))
   function replace(next: Data) {
     const valid = dataSchema.safeParse(next)
     if (!valid.success) {

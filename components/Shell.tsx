@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   LayoutDashboard,
+  Flag,
   CalendarDays,
   Target,
   Dumbbell,
@@ -115,7 +116,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 .slice(+start, +end)
                 .filter((p) => p !== 'AI Assistant')
                 .map(navItem)}
-              {title === 'Workspace' && navItem('AI Assistant')}
+              {title === 'Workspace' && (
+                <>
+                  <button
+                    className="navItem"
+                    title="My plan"
+                    onClick={() => {
+                      setDrawer(false)
+                      show({ view: 'plan' })
+                    }}
+                  >
+                    <Flag />
+                    <span>My plan</span>
+                  </button>
+                  {navItem('AI Assistant')}
+                </>
+              )}
             </div>
           ))}
         </nav>

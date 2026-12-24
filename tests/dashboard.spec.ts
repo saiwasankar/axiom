@@ -239,7 +239,6 @@ test('planner themes persist and the week strip navigates real dates', async ({ 
   await expect(date).toHaveValue('2026-12-28')
   await page.getByRole('button', { name: 'Today', exact: true }).click()
   for (const [name, id] of [
-    ['Pacific sunset', 'coast'],
     ['Original dark', 'classic'],
     ['Northern lights', 'aurora'],
     ['Alpine lake', 'alpine'],
@@ -256,9 +255,11 @@ test('planner themes persist and the week strip navigates real dates', async ({ 
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await theme.click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Pacific sunset' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'coast')
-  await page.screenshot({ path: 'test-results/coast-mobile.png' })
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Pacific sunset' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.evaluate(() => localStorage.setItem('axiom.theme', 'coast'))
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'alpine')
   await page.getByRole('button', { name: 'To-do chat' }).click()
   await page.getByLabel('To-do command').fill('add Read two chapters')
   await page.getByRole('button', { name: 'Send' }).click()
@@ -280,6 +281,12 @@ test('First launch sets up goals and chat updates the saved plan', async ({ page
   await button('Distribute evenly').click()
   await button('Save plan').click()
   await expect(page.getByRole('heading', { name: /Taylor/ })).toBeVisible()
+  await button('Goal trail').click()
+  const trail = page.getByRole('region', { name: 'Goal trail' })
+  await expect(trail.getByRole('button', { name: /^Read books / })).toBeVisible()
+  await trail.getByRole('button', { name: 'Complete Work on Read books' }).click()
+  await expect(trail.getByRole('button', { name: 'Reopen Work on Read books' })).toBeVisible()
+  await button('Go to dashboard').click()
   await page.locator('aside').getByText('AI Assistant', { exact: true }).click()
   const chat = page.getByRole('textbox', { name: 'Message to assistant' })
   async function send(value: string) {
@@ -347,4 +354,40 @@ test('First launch verifies code and reviews AI Canvas before saving', async ({ 
   expect(await page.locator('.plan').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.getByRole('button', { name: 'Save plan' }).click()
   await expect(page.getByRole('button', { name: 'Complete Practice scales' })).toBeVisible()
+})
+
+test('Now and Next show real calendar blocks and quick logs can be undone', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-24T04:40:00Z'))
+  await page.goto('/')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const nav = (name: string) => page.locator('aside').getByText(name, { exact: true }).click()
+  await nav('Calendar')
+  for (const [name, time] of [
+    ['Deep work', '10:00'],
+    ['Plan tomorrow', '11:00'],
+  ]) {
+    await button('Event').click()
+    const editor = page.getByRole('dialog')
+    await editor.getByLabel('Title', { exact: true }).fill(name)
+    await editor.getByLabel('Time', { exact: true }).fill(time)
+    await editor.getByLabel('Duration (minutes)').fill('30')
+    await button('Save event').click()
+  }
+  await nav('Dashboard')
+  const schedule = page.getByRole('region', { name: 'Now and next' })
+  await expect(schedule.getByText('Deep work')).toBeVisible()
+  await expect(schedule.getByText('20 min left')).toBeVisible()
+  await expect(schedule.getByText('Plan tomorrow')).toBeVisible()
+  const water = page.locator('[data-card="Water intake"]')
+  await water.getByRole('button', { name: 'Customize water quick log' }).click()
+  await water.getByLabel('water quick-log preset').selectOption('500')
+  await water.getByRole('button', { name: '500 ml', exact: true }).click()
+  await expect(water.getByText('500', { exact: true })).toBeVisible()
+  await water.getByRole('button', { name: 'Undo' }).click()
+  await expect(water.getByText('500', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Study · 25 min', exact: true }).click()
+  await expect(page.locator('[data-card="Study"]').getByText('25 min', { exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(schedule).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
 })

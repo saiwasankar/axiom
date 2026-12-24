@@ -26,6 +26,7 @@ export type Page = (typeof routes)[number]
 export type Modal = {
   view:
     | 'setup'
+    | 'plan'
     | 'quick'
     | 'search'
     | 'customize'

@@ -5,30 +5,29 @@ import { Button, Icon, Field, useApp } from './ui'
 import { completed, occurs } from '@/lib/engine'
 import { fmt } from '@/lib/dates'
 import { requestPlan } from '@/lib/provider'
+import { GoalTrail } from './GoalTrail'
+import { ImportPlan } from './ImportPlan'
 import { cloud } from '@/lib/storage'
 import { evenPlan, objective, planEntries, schedule, type Draft, type Objective } from '@/lib/year-plan'
 
 const emptyGoal = (year: number): Objective => ({ title: '', target: 1, unit: '', end: year + '-12-31' })
 
 export default function YearPlan() {
-  const { rows, prefs, today, toggle, update, modal, show, go } = useApp()
-  const [open, setOpen] = useState(false)
+  const { rows, prefs, today, toggle, update, modal, show, go, setDay, setPeriod } = useApp()
   const tasks = rows
     .filter((r) => r.tags === 'Year plan' || r.tags === 'Daily routine')
     .filter((r) => r.kind === 'habit' || r.kind === 'task')
   const editing = modal?.view === 'setup'
-  if (modal && !editing) return null
-  if (!editing && !open)
-    return (
-      <button className="planTab" onClick={() => (tasks.length ? setOpen(true) : show({ view: 'setup' }))}>
-        My plan
-      </button>
-    )
+  if (modal && !editing && modal.view !== 'plan') return null
+  if (!editing && modal?.view !== 'plan') return null
   function close() {
-    setOpen(false)
     show(null)
   }
   const due = tasks.filter((r) => occurs(r, today))
+  const nextMilestone = rows
+    .filter((r) => r.kind === 'goal' && r.tags === 'Monthly goal' && r.end && r.end >= today)
+    .sort((a, b) => a.end!.localeCompare(b.end!))[0]
+  const planYear = (nextMilestone?.end || today).slice(0, 4)
   return (
     <div className="plan" role="dialog" aria-label="My plan">
       <div>
@@ -37,11 +36,11 @@ export default function YearPlan() {
           <Button
             variant="ghost"
             onClick={() => {
-              if (!prefs.setup) update({ setup: true })
+              if (editing && !prefs.setup) update({ setup: true })
               close()
             }}
           >
-            {prefs.setup ? 'Go to dashboard' : 'Skip for now'}
+            {editing && !prefs.setup ? 'Skip for now' : 'Go to dashboard'}
           </Button>
         </div>
         {editing ? (
@@ -66,10 +65,12 @@ export default function YearPlan() {
                   variant="outline"
                   onClick={() => {
                     close()
-                    go('Goals')
+                    setDay(planYear + '-01-01')
+                    setPeriod('Yearly')
+                    go('Dashboard')
                   }}
                 >
-                  View goals
+                  View {planYear} yearly goals
                 </Button>
                 <Button
                   variant="outline"
@@ -82,20 +83,10 @@ export default function YearPlan() {
                 </Button>
               </div>
             </section>
-            <div className="months">
-              {Array.from(new Set(tasks.filter((t) => t.kind === 'task').map((t) => t.day.slice(0, 7))))
-                .sort()
-                .map((key) => (
-                  <section key={key}>
-                    <h3>{fmt(key + '-01', { month: 'long', year: 'numeric' })}</h3>
-                    {tasks
-                      .filter((r) => r.kind === 'task' && r.day.startsWith(key))
-                      .map((r) => (
-                        <p key={r.id}>{r.title}</p>
-                      ))}
-                  </section>
-                ))}
-            </div>
+            <GoalTrail />
+            <section>
+              <ImportPlan />
+            </section>
           </>
         )}
       </div>

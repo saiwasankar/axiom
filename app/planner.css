@@ -13,9 +13,6 @@
   --ink-on-accent: white;
 }
 
-:root[data-theme='coast'] {
-  --scene-y: 50%;
-}
 :root[data-theme='aurora'] {
   --scene-y: 100%;
   --bg: #0b1622;
@@ -91,9 +88,6 @@
   height: 64px;
   border-radius: 9px;
   background: var(--scene) right top/auto 305%;
-}
-.scenes [data-preview='coast'] {
-  background-position: right center;
 }
 .scenes [data-preview='aurora'] {
   background-position: right bottom;
@@ -359,20 +353,6 @@
   --warm: #f9f2e3;
   --hover: color-mix(in srgb, var(--blue) 9%, transparent);
   --shadow: 0 2px 6px #34281a04, 0 6px 18px #34281a04;
-  &[data-theme='coast'] {
-    --bg: #faf4ea;
-    --text: #35291f;
-    --sub: #756151;
-    --blue: #90451f;
-    --purple: #6a4c29;
-    --progress: #844321;
-    --card: #fffdf7;
-    --line: #72412426;
-    --surface: #f7ecdc;
-    --soft: #f6e5d0;
-    --warm: #fdf0da;
-    --g: linear-gradient(115deg, #90451f, #ab5a2d);
-  }
   body:before {
     display: none;
   }
@@ -913,35 +893,14 @@
     animation: turnPage 6s ease-in-out infinite;
   }
 
-  /* Cover the printed silhouettes with a feathered sample of sky at the same height. */
-  :root:is([data-theme='alpine'], [data-theme='coast']) .hero.axIntro {
-    --sky-mask: radial-gradient(ellipse 5.8% 10% at 40.2% 29%, black 74%, transparent);
-    --flight-left: 43%;
-    --flight-top: 29%;
-  }
-  :root[data-theme='coast'] .hero.axIntro {
-    --sky-mask: radial-gradient(ellipse 5% 10% at 56.8% 21%, black 74%, transparent);
-    --flight-left: 50%;
-    --flight-top: 22%;
-  }
-  .hero.axIntro:has(.skyFlock)::after {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    inset: 0;
-    background: inherit;
-    mask-image: var(--sky-mask, linear-gradient(transparent, transparent));
-    transform: translateX(var(--sky-shift, 10.5%));
-    z-index: -2;
-  }
-  :root:is([data-theme='alpine'], [data-theme='coast']) .hero.axIntro .skyFlock {
+  :root[data-theme='alpine'] .hero.axIntro .skyFlock {
     position: absolute;
     display: block;
     pointer-events: none;
     width: 8%;
     height: 11%;
-    left: var(--flight-left);
-    top: var(--flight-top);
+    left: 54%;
+    top: 25%;
     animation: flockFlight 17s linear infinite;
     z-index: -1;
   }
@@ -970,7 +929,6 @@
     transform-origin: 12px 9px;
     animation: wingBeat 1.65s ease-in-out var(--phase, 0s) infinite;
   }
-
 }
 @keyframes wingBeat {
   0%,
@@ -1038,29 +996,330 @@
     transform: rotateY(-180deg);
   }
 }
-@media (max-width: 820px) {
-  :root[data-theme='alpine'] .hero.axIntro {
-    --sky-shift: 13%;
-    --sky-mask: radial-gradient(ellipse 7% 10% at 33.3% 29%, black 74%, transparent);
-  }
-  :root[data-theme='coast'] .hero.axIntro {
-    --sky-shift: 13%;
-    --sky-mask: radial-gradient(ellipse 6% 10% at 53.7% 21%, black 74%, transparent);
-  }
-}
 @media (max-width: 680px) {
-  :root[data-theme='alpine'] .hero.axIntro {
-    --sky-shift: 17%;
-    --sky-mask: radial-gradient(ellipse 10% 10% at 10.8% 29%, black 74%, transparent);
-  }
-  :root[data-theme='coast'] .hero.axIntro {
-    --sky-shift: 17%;
-    --sky-mask: radial-gradient(ellipse 9% 10% at 40.4% 21%, black 74%, transparent);
-  }
-  :root:is([data-theme='alpine'], [data-theme='coast']) .hero.axIntro .skyFlock {
+  :root[data-theme='alpine'] .hero.axIntro .skyFlock {
     left: 68%;
     top: 16%;
     width: 9%;
     height: 5%;
   }
+}
+
+.nowNext.panel {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.2fr) minmax(180px, 1fr) auto;
+  align-items: stretch;
+  gap: 12px;
+  padding: 12px;
+}
+.nowCurrent,
+.nowNextLink,
+.nowTrail {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+.nowCurrent > div,
+.nowNextLink > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.nowCurrent {
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+}
+.nowNextLink,
+.nowTrail {
+  border: 1px solid var(--line);
+}
+.nowNextLink:hover,
+.nowTrail:hover {
+  background: var(--surface);
+}
+.nowNext strong {
+  overflow-wrap: anywhere;
+}
+.nowCurrent > svg,
+.nowTrail > svg,
+.nowNextLink > svg {
+  color: var(--blue);
+}
+.nowCurrent select,
+.quickLog select {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 5px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.nowCurrent select {
+  font-size: 13px;
+}
+.nowCurrent button {
+  justify-self: start;
+}
+.nowCurrent progress,
+.trailMilestone progress {
+  accent-color: var(--blue);
+  width: 100%;
+  height: 6px;
+}
+.focusTime {
+  font-variant-numeric: tabular-nums;
+}
+.nowTrail {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.quickLogLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  justify-content: center;
+}
+.quickLog .tileAction {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quickLogLinks button {
+  font-size: 11px;
+  padding: 3px 0;
+}
+.quickLog select {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.plan .goalTrail {
+  padding: clamp(14px, 3vw, 24px);
+}
+.trailMap {
+  overflow: auto;
+  border-radius: 14px;
+  background:
+    linear-gradient(110deg, #1928298c, #19352b61),
+    var(--scene) center top/auto 304%;
+}
+:root[data-theme='aurora'] .trailMap,
+:root[data-theme='classic'] .trailMap {
+  background-position: center bottom;
+}
+.trailMap ol {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: max-content;
+  min-height: 132px;
+  padding: 12px 16px;
+  list-style: none;
+}
+.trailMap li {
+  position: relative;
+  flex: 1;
+  min-width: 54px;
+}
+.trailMap li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 24px;
+  width: calc(100% + 8px);
+  border-top: 2px dashed #fff9;
+  transform: rotate(-4deg);
+  transform-origin: left;
+}
+.plan .trailStop {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 3px 7px;
+  border: 0;
+  border-radius: 9px;
+  background: #132928cc;
+  color: white;
+  width: 100%;
+}
+.trailStop span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #355956;
+}
+.trailStop small {
+  color: #eaf1e7;
+}
+.plan .trailStop[aria-pressed='true'] {
+  background: #fbf5e4;
+  color: #16392c;
+}
+.trailStop[aria-pressed='true'] span {
+  background: #d4e1ce;
+}
+.trailStop[aria-pressed='true'] small {
+  color: #305245;
+}
+.plan .trailMilestone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(40px, 25%) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.trailMilestone > span {
+  display: grid;
+  gap: 4px;
+}
+.goalTrail .planHead {
+  gap: 10px;
+}
+.goalTrail :is(input[type='date'], select) {
+  width: auto;
+  max-width: 100%;
+  color: var(--text);
+  background: var(--card);
+}
+.goalTrail .trailDate {
+  margin: 0;
+}
+.plan .goalTrail .todo button {
+  margin: 0;
+}
+.plan .goalTrail .tick {
+  padding: 0;
+}
+
+@media (max-width: 700px) {
+  .nowNext.panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .nowTrail {
+    grid-column: 1/-1;
+    justify-content: center;
+    padding-block: 7px;
+  }
+  .nowCurrent,
+  .nowNextLink {
+    padding: 8px;
+    gap: 6px;
+  }
+  .nowCurrent > svg {
+    display: none;
+  }
+}
+.trailMap li:only-child {
+  flex: 0 1 68px;
+  margin-inline: auto;
+}
+
+:root[data-theme='aurora'] {
+  --aurora-hue: 0deg;
+  --aurora-glow: #246453;
+
+  &[data-aurora-palette='violet'] {
+    --aurora-hue: 88deg;
+    --aurora-glow: #614482;
+    --blue: #c9bbfb;
+    --progress: #343254;
+    --g: linear-gradient(120deg, #9a7ed6, #95b4e7);
+  }
+
+  &[data-aurora-palette='blue'] {
+    --aurora-hue: 49deg;
+    --aurora-glow: #2c558c;
+    --blue: #a5cdfc;
+    --progress: #244764;
+    --g: linear-gradient(120deg, #79aee8, #9abdff);
+  }
+
+  body::before {
+    background: radial-gradient(
+      ellipse at 83% 6%,
+      color-mix(in srgb, var(--aurora-glow) 46%, transparent),
+      transparent 64%
+    );
+  }
+}
+
+:root:is([data-theme='aurora'], [data-theme='alpine'], :not([data-theme])) {
+  .shell:has(.axIntro, .yearOverview) {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .shell:has(.axIntro, .yearOverview)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    inset: 56px 0 auto auto;
+    width: min(72%, 1060px);
+    aspect-ratio: 4.5;
+    background: var(--scene) right var(--scene-y) / 100% 304% no-repeat;
+    opacity: var(--scene-opacity, 0.48);
+    filter: hue-rotate(var(--aurora-hue, 0deg));
+    mask-image:
+      linear-gradient(to right, transparent, #000 43%, #000 77%, transparent),
+      linear-gradient(to bottom, transparent, #000 20%, #000 68%, transparent);
+    mask-composite: intersect;
+  }
+
+  .hero.axIntro,
+  .yearView .yearOverview,
+  .yearOverview .yearSummary {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .hero.axIntro {
+    min-height: clamp(175px, 15vw, 230px);
+    padding-inline: 0;
+  }
+
+  .hero.axIntro::before,
+  .hero.axIntro::after {
+    content: none;
+  }
+
+  @media (max-width: 680px) {
+    .shell:has(.axIntro, .yearOverview)::before {
+      inset: 66px 0 auto auto;
+      width: 92%;
+      opacity: calc(var(--scene-opacity, 0.48) * 0.7);
+    }
+    .hero.axIntro {
+      min-height: 155px;
+      justify-content: center;
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .shell:has(.axIntro, .yearOverview)::before {
+      display: none;
+    }
+  }
+}
+
+:root[data-theme='aurora'] {
+  --scene-opacity: 0.39;
 }

@@ -5,7 +5,6 @@ import { Button } from './ui'
 
 const scenes = [
   { id: 'alpine', name: 'Alpine lake' },
-  { id: 'coast', name: 'Pacific sunset' },
   { id: 'aurora', name: 'Northern lights' },
   { id: 'classic', name: 'Original dark' },
 ] as const
@@ -18,6 +17,7 @@ export function ThemePicker() {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = scene.id
+    localStorage.setItem('axiom.theme', scene.id)
     const meta = document.querySelector('meta[name="theme-color"]')
     meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
   }, [scene])
@@ -45,7 +45,6 @@ export function ThemePicker() {
                 <button
                   aria-pressed={scene.id === item.id}
                   onClick={() => {
-                    localStorage.setItem('axiom.theme', item.id)
                     setScene(item)
                   }}
                 >

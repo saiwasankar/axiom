@@ -36,6 +36,8 @@ import {
   duration,
 } from '@/lib/engine'
 import { fmt, diff, add, span } from '@/lib/dates'
+import { NowNext } from './NowNext'
+import { QuickLog } from './QuickLog'
 import { AnnualDashboard } from './AnnualDashboard'
 import { annualGoals } from '@/lib/annual'
 import { WeekStrip } from './WeekStrip'
@@ -210,20 +212,23 @@ export function Dashboard() {
   if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
   const visible = prefs.order.filter((c) => !prefs.hidden.includes(c))
   return (
-    <div className="bento">
-      {visible.map((c) => (
-        <Tile key={c} name={c} />
-      ))}
-      {!visible.length && (
-        <button className="panel col-span-full" onClick={() => show({ view: 'customize' })}>
-          Choose dashboard cards
-        </button>
-      )}
+    <div className="stack">
+      <NowNext />
+      <div className="bento">
+        {visible.map((c) => (
+          <Tile key={c} name={c} />
+        ))}
+        {!visible.length && (
+          <button className="panel col-span-full" onClick={() => show({ view: 'customize' })}>
+            Choose dashboard cards
+          </button>
+        )}
+      </div>
     </div>
   )
 }
 function Tile({ name }: { name: CardName }) {
-  const { go, rows, selected, period, day, range, prefs, today, edit, save, time, message } = useApp()
+  const { go, rows, selected, period, day, range, prefs, today, edit } = useApp()
   const [I, page, color, k] = config[name],
     compact = ['workout', 'water', 'meal', 'study'].includes(k || '')
   const single = period === 'Today'
@@ -373,18 +378,9 @@ function Tile({ name }: { name: CardName }) {
               <I className="metricIcon" />
             )}
           </div>
-          <button
-            className="tileAction"
-            onClick={() => {
-              if (water) {
-                save(make('water', day, { amount: 250, time }))
-                message('Added 250 ml of water')
-              } else edit(k)
-            }}
-          >
-            <Plus size={15} />
-            {water ? '250 ml' : meal ? 'Log meal' : k === 'study' ? 'Log session' : 'Log workout'}
-          </button>
+          {(k === 'water' || k === 'meal' || k === 'study' || k === 'workout') && (
+            <QuickLog kind={k} title={meal ? 'Log meal' : k === 'study' ? 'Log session' : 'Log workout'} />
+          )}
         </>
       )
     }

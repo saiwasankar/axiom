@@ -32,7 +32,7 @@ export default function Modals() {
   const patch = (x: Partial<Prefs>) => setP({ ...p, ...x })
   const view = modal?.view
   if (view === 'edit' && modal?.item) return <Editor item={modal.item} />
-  if (view === 'setup') return null
+  if (view === 'setup' || view === 'plan') return null
   if (view === 'goalDetail' && modal?.item) return <GoalDetail g={modal.item} />
   if (view === 'menu')
     return (

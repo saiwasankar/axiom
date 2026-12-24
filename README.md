@@ -13,7 +13,7 @@ pnpm dev --hostname 127.0.0.1
 
 Open [AXIOM](http://127.0.0.1:3000). Enter your email and choose **Continue on this device** for a local workspace. With Supabase configured, enter the one-time code sent to your email. On your first visit, choose **Enter goals** for a table of outcomes, targets, units and deadlines or **AI Canvas** to describe your year. Expand a month to review its milestone, action and dates. **Save plan** adds the goals and recurring tasks together. **Settings → Run setup** adds another plan. In December the default planning year is next year.
 
-- Open the mountain button next to Search to choose Alpine lake, Pacific sunset, Northern lights or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
+- Open the mountain button next to Search to choose Alpine lake, Northern lights or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
 - Use **Quick add** to log an activity. High priority tasks appear in Top priorities. Use the dashboard date control to review or backfill a day. Today returns to the current date.
 - Search with ⌘K or Ctrl+K. Search excludes financial records.
 - Create a goal and choose the quantity to track. Click its title to review pace, add a milestone, log manual progress or inspect the records behind the number. **All years** includes upcoming goals, such as 2027 goals created in 2026.
