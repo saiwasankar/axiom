@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import {
   ArrowUpRight,
-  BookOpen,
+  CodeXml,
   Dumbbell,
   GraduationCap,
   Layers,
@@ -27,7 +27,7 @@ import { Button, Meter, Ring, useApp } from './ui'
 
 const styles = {
   workout: { Icon: Dumbbell, color: '#bea3fa' },
-  study: { Icon: BookOpen, color: '#8ab4f8' },
+  study: { Icon: CodeXml, color: '#8ab4f8' },
   academic: { Icon: GraduationCap, color: '#81c995' },
   manual: { Icon: Layers, color: '#ffb095' },
 }

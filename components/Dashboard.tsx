@@ -11,6 +11,7 @@ import {
   Droplets,
   Salad,
   BookOpen,
+  CodeXml,
   Plus,
   ArrowUpRight,
   CheckSquare,
@@ -27,6 +28,7 @@ import { useApp, Icon, Add, Empty, Meter, Ring, type Page } from './ui'
 import { type CardName, type Entry, type Kind, make } from '@/lib/model'
 import {
   pretty,
+  ratio,
   percent,
   kind,
   score,
@@ -37,7 +39,7 @@ import {
   sum,
   duration,
 } from '@/lib/engine'
-import { fmt, diff, add, span } from '@/lib/dates'
+import { fmt, diff, span } from '@/lib/dates'
 import { NowNext } from './NowNext'
 import { QuickLog } from './QuickLog'
 import { AnnualDashboard } from './AnnualDashboard'
@@ -177,7 +179,7 @@ const config: Record<CardName, [typeof Activity, Page, string, Kind?]> = {
   'Gym & Fitness': [Dumbbell, 'Gym & Fitness', '#b490ff', 'workout'],
   'Water intake': [Droplets, 'Water intake', '#6ac8ff', 'water'],
   Nutrition: [Salad, 'Diet & Nutrition', '#81d4a1', 'meal'],
-  Study: [BookOpen, 'Study', '#ffc285', 'study'],
+  Study: [CodeXml, 'Study', '#ffc285', 'study'],
   Tasks: [CheckSquare, 'Tasks & Habits', '#8ab4f8', 'task'],
   Habits: [Repeat2, 'Tasks & Habits', '#78dbc4', 'habit'],
   Schedule: [CalendarDays, 'Calendar', '#edacff', 'event'],
@@ -315,6 +317,75 @@ function WaterTile() {
   )
 }
 
+function SleepSlider({ logs }: { logs: Entry[] }) {
+  const { day, time, save, message, go } = useApp()
+  const last = logs[0]
+  const [hours, setHours] = useState(Math.min(10, last?.amount ?? 8))
+  if (logs.length > 1 || (last?.amount ?? 0) > 10)
+    return (
+      <button className="link" onClick={() => go('Sleep')}>
+        {pretty(sum(logs))} h · Edit logs
+      </button>
+    )
+  return (
+    <form
+      className="sleepSlider"
+      onClick={(e) => e.stopPropagation()}
+      onSubmit={(e) => {
+        e.preventDefault()
+        save(last ? { ...last, amount: hours } : make('sleep', day, { amount: hours, time }))
+        message('Sleep saved')
+      }}
+    >
+      <div>
+        <output>{duration(Math.round(hours * 60))}</output>
+        <button disabled={hours === last?.amount}>
+          {!last ? 'Log sleep' : hours === last.amount ? 'Saved ✓' : 'Update'}
+        </button>
+      </div>
+      <input
+        type="range"
+        aria-label="Hours slept"
+        aria-valuetext={duration(Math.round(hours * 60))}
+        min=".25"
+        max="10"
+        step=".25"
+        value={hours}
+        onChange={(e) => setHours(+e.target.value)}
+      />
+    </form>
+  )
+}
+
+function MealScale({ meals }: { meals: Entry[] }) {
+  const { prefs, range, show } = useApp()
+  const count = diff(...range) + 1
+  return (
+    <button
+      className="mealScale"
+      aria-label="Set calorie and protein targets"
+      onClick={() => show({ view: 'targets' })}
+    >
+      {(['calories', 'protein'] as const).map((key) => {
+        const target = (prefs[key] || 0) * count
+        const value = sum(meals, (r) => (r[key] || 0) * (r.servings || 1))
+        return (
+          <span key={key}>
+            <span>
+              <b key={value}>{meals.some((r) => r[key] != null) ? pretty(value) : '—'}</b>
+              {target > 0 && ' / ' + pretty(target)} {key === 'calories' ? 'kcal' : 'g protein'}
+            </span>
+            <i>
+              <em style={{ width: (ratio(value, target) || 0) + '%' }} />
+            </i>
+          </span>
+        )
+      })}
+      {!prefs.calories && !prefs.protein && <small>Set targets</small>}
+    </button>
+  )
+}
+
 export function Dashboard() {
   const { prefs, show, period, day, rows, range } = useApp()
   if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
@@ -403,34 +474,16 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
           <JournalCapture key={day} />
         </>
       )
-    if (name === 'Sleep') {
-      const week = Array.from({ length: 7 }, (_, i) => add(day, i - 6))
-      const logs = kind(rows, 'sleep')
-      return (
-        <>
-          <div className="sleepNum">
-            {list.length ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) : '—'}{' '}
-            <small>{single ? 'h' : 'h / night'}</small>
-          </div>
-          <div className="nightBars">
-            {week.map((d) => {
-              const n = sum(logs.filter((r) => r.day === d))
-              return (
-                <div key={d} title={d + ' · ' + (n ? n + ' h' : 'Unlogged')}>
-                  <i>
-                    <b style={{ height: Math.min(n * 10, 100) + '%' }} />
-                  </i>
-                  {fmt(d, { weekday: 'narrow' })}
-                </div>
-              )
-            })}
-          </div>
-          <button className="tileAction" onClick={() => edit('sleep')}>
-            <Plus size={15} /> Log sleep
-          </button>
-        </>
+    if (name === 'Sleep')
+      return single ? (
+        <SleepSlider key={day + list[0]?.id} logs={list} />
+      ) : (
+        <small>
+          {list.length
+            ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) + ' h per night logged'
+            : 'No sleep logged'}
+        </small>
       )
-    }
     if (name === 'AI insights') return <Insight />
     if (name === 'Top priorities')
       return priorities.length ? (
@@ -452,44 +505,36 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
           <TaskCapture key={day + period} empty={!dueTasks.length} />
         </>
       )
-    if (compact && (k === 'study' || k === 'workout' || k === 'meal')) {
-      const meal = k === 'meal',
-        total = sum(list),
-        kcals = sum(list, (r) => (r.calories || 0) * (r.servings || 1)),
-        protein = sum(list, (r) => (r.protein || 0) * (r.servings || 1))
-      const value = meal ? pretty(kcals) : k === 'workout' ? list.length : duration(total)
-      const unit = meal ? 'kcal' : k === 'workout' ? (list.length === 1 ? 'session' : 'sessions') : ''
-      const caption = meal
-        ? list.length
-          ? pretty(protein) + ' g protein'
-          : 'No meals logged'
-        : k === 'workout'
-          ? list.length
-            ? duration(total)
-            : 'No workouts yet'
-          : list.length
-            ? new Set(list.map((x) => x.title)).size + ' subjects'
-            : 'No sessions yet'
+    if (k === 'meal')
       return (
         <>
-          <div className="metricBody">
+          <MealScale meals={list} />
+          <QuickLog kind="meal" title="Log meal" />
+        </>
+      )
+    if (k === 'study' || k === 'workout') {
+      const workout = k === 'workout'
+      return (
+        <>
+          <div className="metricBody" key={list.length}>
             <div>
-              <strong>{list.length ? value : '—'}</strong>{' '}
-              <small>{list.length || k !== 'study' ? unit : 'min'}</small>
-              <p>{caption}</p>
+              <strong>{!list.length ? '—' : workout ? list.length : duration(sum(list))}</strong>{' '}
+              <small>
+                {workout ? (list.length === 1 ? 'session' : 'sessions') : !list.length ? 'min' : ''}
+              </small>
+              <p>
+                {workout
+                  ? list.length
+                    ? duration(sum(list))
+                    : 'No workouts yet'
+                  : list.length
+                    ? new Set(list.map((r) => r.title)).size + ' subjects'
+                    : 'No sessions yet'}
+              </p>
             </div>
-            {k === 'study' ? (
-              <span className="metricIcon studyBook" aria-hidden="true">
-                <BookOpen />
-                <svg viewBox="0 0 24 24" className="turningPage">
-                  <path d="M12 7 Q14 2 21 2 L21 17 Q14 17 12 21 Z" />
-                </svg>
-              </span>
-            ) : (
-              <I className="metricIcon" />
-            )}
+            <I className="metricIcon" />
           </div>
-          <QuickLog kind={k} title={meal ? 'Log meal' : k === 'study' ? 'Log session' : 'Log workout'} />
+          <QuickLog kind={k} title={workout ? 'Log workout' : 'Log session'} />
         </>
       )
     }

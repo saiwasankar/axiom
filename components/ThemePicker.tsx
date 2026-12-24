@@ -6,7 +6,7 @@ import { Button } from './ui'
 const scenes = [
   { id: 'alpine', name: 'Alpine lake' },
   { id: 'aurora', name: 'Northern lights' },
-  { id: 'ink', name: 'Ink & cobalt' },
+  { id: 'ink', name: 'Ink & marigold' },
   { id: 'classic', name: 'Original dark' },
 ] as const
 

@@ -5,8 +5,22 @@ import { kind, pretty, ratio, sum } from '@/lib/engine'
 import { make, type Entry } from '@/lib/model'
 import { Add, Button, Head, Meter, Panel, useApp } from './ui'
 
+function PageTurn({ turns }: { turns: number }) {
+  return (
+    <span className="studyBook" aria-hidden="true">
+      <BookOpen />
+      {turns > 0 && (
+        <svg key={turns} viewBox="0 0 24 24" className="turningPage">
+          <path d="M12 7 Q14 2 21 2 L21 17 Q14 17 12 21 Z" />
+        </svg>
+      )}
+    </span>
+  )
+}
+
 function useLibrary() {
   const { rows, prefs, day, time, save, message, edit, remove } = useApp()
+  const [turns, flip] = useState(0)
   const books = kind(rows, 'book').sort((a, b) => b.created.localeCompare(a.created))
   const logs = kind(rows, 'reading')
   const current = books.find((b) => b.id === prefs.currentBook) ?? books[0]
@@ -18,15 +32,16 @@ function useLibrary() {
   const done = !!current?.target && pages >= current.target
   function turn() {
     if (!current || done) return edit('book')
+    flip((n) => n + 1)
     save(make('reading', day, { title: current.title, amount: 1, parent: current.id, time }))
     if (pages + 1 === current.target) message('Book finished · ' + current.title)
   }
-  return { books, current, pages, count, logs, done, turn, undo: last && (() => remove(last)) }
+  return { books, current, pages, count, logs, done, turn, turns, undo: last && (() => remove(last)) }
 }
 
 export function ReadingTile() {
   const { go, day, period, selected } = useApp()
-  const { current, pages, done, turn, undo } = useLibrary()
+  const { current, pages, done, turn, turns, undo } = useLibrary()
   const read = sum(kind(selected, 'reading').filter((r) => r.parent === current?.id))
   return (
     <section className="panel tile compact tapCard readingCard" data-card="Books">
@@ -49,9 +64,7 @@ export function ReadingTile() {
         {current ? (
           <>
             <span className="bookInfo">
-              <span className="cover" aria-hidden="true">
-                <BookOpen size={20} />
-              </span>
+              <PageTurn turns={turns} />
               <span>
                 <small>{done ? 'Finished' : 'Currently reading'}</small>
                 <b>{current.title}</b>
@@ -69,9 +82,7 @@ export function ReadingTile() {
           </>
         ) : (
           <span className="bookInfo">
-            <span className="cover">
-              <BookOpen />
-            </span>
+            <PageTurn turns={0} />
             What are you reading?
           </span>
         )}
@@ -95,7 +106,7 @@ export function ReadingTile() {
 
 export function Books() {
   const { day, today, show, update, selected } = useApp()
-  const { books, current, count, logs, done, turn, undo } = useLibrary()
+  const { books, current, count, logs, done, turn, turns, undo } = useLibrary()
   const end = day > today ? today : day
   const dates = days(add(monday(end), -77), add(monday(end), 6))
   const totals = new Map<string, number>()
@@ -109,6 +120,20 @@ export function Books() {
       <Head title="Books" subtitle={pretty(sum(kind(selected, 'reading'))) + ' pages read this period'}>
         <Add k="book" text="New book" />
       </Head>
+      {books.length > 1 && (
+        <div className="bookShelf" aria-label="Switch books">
+          {books.map((book, i) => (
+            <button
+              key={book.id}
+              aria-pressed={book.id === current?.id}
+              style={{ height: 116 + (i % 3) * 10 }}
+              onClick={() => (book.id === current?.id ? turn() : update({ currentBook: book.id }))}
+            >
+              {book.title}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="two">
         <Panel title="My library">
           {current ? (
@@ -122,6 +147,7 @@ export function Books() {
                 return (
                   <div key={book.id} className="shelfRow">
                     <button onClick={reading ? turn : () => update({ currentBook: book.id })}>
+                      {reading && <PageTurn turns={turns} />}
                       <span>
                         <strong>{book.title}</strong>
                         <small>

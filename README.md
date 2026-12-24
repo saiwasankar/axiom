@@ -15,7 +15,7 @@ Open [AXIOM](http://127.0.0.1:3000). Choose **Continue on this device** for a lo
 
 - In **Tasks**, type one task per line. **Weekly** lets you select days and reuse a task from the previous week. Each scheduled day has its own checkoff. **Monthly** and **Yearly** add daily tasks from the selected date through the end of that period.
 - Tap **Water intake** for 250 ml or **Books** for one page. Use the settings icon to edit the water goal, and the library icon to switch books or see 12 weeks of reading history. Both cards offer undo.
-- Open the mountain button next to Search to choose Alpine lake, Northern lights, Ink & cobalt or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
+- Open the mountain button next to Search to choose Alpine lake, Northern lights, Ink & marigold or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
 - Use **Quick add** to log an activity. High priority tasks appear in Top priorities. Use the dashboard date control to review or backfill a day. Today returns to the current date.
 - Search with ⌘K or Ctrl+K. Search excludes financial records.
 - Create a goal and choose the quantity to track. Click its title to review pace, add a milestone, log manual progress or inspect the records behind the number. **All years** includes upcoming goals, such as 2027 goals created in 2026.

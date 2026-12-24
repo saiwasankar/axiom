@@ -4,6 +4,7 @@ import {
   Dumbbell,
   Salad,
   BookOpen,
+  CodeXml,
   Droplets,
   Repeat2,
   CalendarDays,
@@ -67,14 +68,14 @@ export default function Modals() {
               ['workout', Dumbbell],
               ['water', Droplets],
               ['meal', Salad],
-              ['study', BookOpen],
+              ['study', CodeXml],
               ['book', BookOpen],
               ['event', CalendarDays],
               ['goal', Target],
               ['sleep', Moon],
               ['journal', NotebookPen],
               ['body', Scale],
-              ['academic', BookOpen],
+              ['academic', CodeXml],
             ] as const
           ).map(([k, I]) => (
             <button key={k} onClick={() => (k === 'goal' ? show({ view: 'setup' }) : edit(k))}>

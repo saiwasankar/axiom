@@ -886,7 +886,7 @@
   }
   .studyBook .turningPage {
     display: block;
-    animation: turnPage 6s ease-in-out infinite;
+    animation: turnPage .82s ease-in-out both;
   }
 
   :root[data-theme='alpine'] .hero.axIntro .skyFlock {

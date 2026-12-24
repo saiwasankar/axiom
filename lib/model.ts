@@ -53,11 +53,11 @@ export const cards = [
   'Top priorities',
   'Water intake',
   'Books',
-  'Sleep',
   'Gym & Fitness',
+  'Nutrition',
   'Habits',
   'Study',
-  'Nutrition',
+  'Sleep',
   'Journal',
   'AI insights',
   'Schedule',
@@ -199,6 +199,16 @@ export const prefsSchema = z.object({
   currentBook: z.uuid().optional(),
   hidden: layout,
   order: layout.transform((order) => {
+    const previousDefault =
+      'Water intake|Books|Sleep|Gym & Fitness|Habits|Study|Nutrition|Journal|AI insights|Schedule|Yearly goals|Finance'
+    const originalHeader = order.slice(0, 3).join('|')
+    if (
+      ['Daily progress|Tasks|Top priorities', 'Daily progress|Top priorities|Tasks'].includes(
+        originalHeader,
+      ) &&
+      order.slice(3).join('|') === previousDefault
+    )
+      return [...cards]
     if (order.includes('Books')) return order
     const next = [...order]
     next.splice(next.indexOf('Water intake') + 1, 0, 'Books')

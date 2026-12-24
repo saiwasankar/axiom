@@ -129,20 +129,6 @@
   font-size: 12px;
   white-space: normal;
 }
-.cover {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 46px;
-  border-radius: 3px 7px 7px 3px;
-  background: var(--tint);
-  color: var(--bg);
-  box-shadow:
-    inset 4px 0 #0002,
-    inset 5px 0 #fff6,
-    inset 0 -3px #0003;
-}
 .bookInfo b {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -337,13 +323,6 @@
   .bookInfo b {
     font-size: 13px;
   }
-  .cover {
-    width: 25px;
-    height: 35px;
-  }
-  .cover svg {
-    width: 15px;
-  }
   .tapSurface .metricBody {
     min-height: 52px;
   }
@@ -512,9 +491,9 @@
   }
 }
 
-/* Ink & cobalt */
+/* Ink & marigold */
 .scenes i[data-preview='ink'] {
-  background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #244cff 78%);
+  background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #ffca38 78%);
 }
 :root[data-theme='ink'] {
   --bg: #f6f6f6;
@@ -523,11 +502,11 @@
   --line: #1112;
   --sub: #595959;
   --text: #101010;
-  --blue: #234ce0;
+  --blue: #121212;
   --purple: var(--blue);
   --progress: #101010;
   --success: var(--blue);
-  --soft: #edf1ff;
+  --soft: #eee;
   --warm: #fff;
   --display: 'Inter Variable', sans-serif;
   --shadow: none;
@@ -583,10 +562,9 @@
 :root[data-theme='ink'] .tile .nightBars i {
   background: var(--surface);
 }
-:root[data-theme='ink'] .tile .nightBars b,
 :root[data-theme='ink'] .weekStrip button[aria-pressed='true'] {
-  background: var(--blue);
-  color: white;
+  background: #ffca38;
+  color: #111;
 }
 :root[data-theme='ink'] .weekFoot svg {
   color: inherit;
@@ -643,5 +621,221 @@
     white-space: normal;
     overflow-wrap: anywhere;
     height: auto;
+  }
+}
+
+.studyBook {
+  width: clamp(32px, 24cqw, 54px);
+  color: var(--blue);
+  stroke-width: 1.5;
+}
+.shelfRow .studyBook {
+  width: 36px;
+}
+.bookShelf {
+  display: flex;
+  gap: 5px;
+  align-items: end;
+  overflow: auto;
+  padding: 18px 12px 0;
+  border-bottom: 5px solid var(--line);
+  margin-bottom: 20px;
+}
+.bookShelf button {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 10px 8px;
+  border-radius: 5px 5px 0 0;
+  color: var(--text);
+  background: color-mix(in srgb, var(--blue) 15%, var(--card));
+  font-size: 13px;
+  flex: none;
+  box-shadow: inset 3px 0 #0001;
+}
+.bookShelf button[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--bg);
+}
+.bookShelf button:hover {
+  transform: translateY(-7px) rotate(2deg);
+}
+.mealScale,
+.mealScale > span,
+.mealResult {
+  display: grid;
+  gap: 5px;
+  text-align: left;
+}
+.mealScale {
+  gap: 10px;
+  margin: auto 0 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.mealScale b {
+  display: inline-block;
+  font-size: 19px;
+  font-weight: 600;
+}
+.mealScale i {
+  height: 5px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+.mealScale em {
+  display: block;
+  height: 100%;
+  background: var(--tint);
+  border-radius: inherit;
+}
+.mealScale > span + span em {
+  opacity: 0.65;
+}
+.mealResult,
+.exerciseEntry {
+  padding: 12px;
+  background: color-mix(in srgb, var(--blue) 7%, transparent);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.mealResult small {
+  color: var(--sub);
+}
+.pop summary {
+  cursor: pointer;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+:root .shell .bento .tile[data-card='Sleep'] {
+  min-height: 0;
+  align-self: start;
+  padding-block: 12px;
+}
+.bento .tile[data-card='Sleep'] .sectionTitle {
+  margin-bottom: 4px;
+}
+.sleepSlider div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.sleepSlider output {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.sleepSlider button {
+  border: 1px solid currentColor;
+  font-size: 12px;
+  border-radius: 20px;
+  padding: 6px 9px;
+}
+:root .shell .sleepSlider input[type='range'] {
+  padding: 0;
+  border: none;
+  background: transparent;
+  min-height: 26px;
+  margin: 0;
+  width: 100%;
+  accent-color: currentColor;
+  color: inherit;
+  cursor: pointer;
+}
+:root[data-theme='ink']
+  :is(
+    .bookShelf button[aria-pressed='true'],
+    .scopeTabs button[aria-pressed='true'],
+    .flagTask[aria-pressed='true'],
+    .shell .navItem.active
+  ) {
+  background: #ffca38;
+  color: #111;
+}
+:root[data-theme='ink'] .mealScale > span + span em {
+  background: #f4b600;
+  opacity: 1;
+}
+:root[data-theme='ink'] .weekFoot svg {
+  color: #ffca38;
+}
+:root[data-theme='ink'] .sleepSlider input[type='range'] {
+  accent-color: #111;
+}
+:root[data-theme='ink'] .tileAction:hover {
+  background: #ffca38;
+  color: #111;
+}
+:root[data-theme='ink'] :is(.completionRing svg, .event, .recharts-wrapper) {
+  filter: grayscale(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bento .tile,
+  .mealResult,
+  .exerciseEntry,
+  .gymSummary,
+  .toast,
+  .quickLog select,
+  .sleepSlider,
+  .taskCapture .dayPicks,
+  .plan .reviewGoalPlan {
+    animation: showTracker 0.3s ease-out;
+  }
+  .bento .metricBody,
+  .mealScale b,
+  .todo.done .tick {
+    animation: countIn 0.32s ease-out;
+  }
+  .pageLine i,
+  .mealScale em,
+  .meter > div {
+    transition: width 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .bookShelf button,
+  .btn,
+  .tileAction,
+  .tick,
+  .scopeTabs button,
+  .dayPicks button,
+  .tapSurface {
+    transition:
+      transform 0.2s,
+      opacity 0.2s,
+      background-color 0.25s,
+      scale 0.2s;
+  }
+  :is(.btn, .tileAction, .tick, .scopeTabs button, .dayPicks button, .tapSurface):active {
+    scale: 0.97;
+    opacity: 0.8;
+  }
+  .bento [data-card='Gym & Fitness'] .metricBody .metricIcon {
+    animation: lift 0.55s ease-out;
+  }
+  .shell .bento .tile:hover {
+    backdrop-filter: blur(14px);
+  }
+}
+@keyframes lift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45% {
+    translate: 0 -7px;
+    rotate: 8deg;
+  }
+}
+@keyframes showTracker {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
   }
 }

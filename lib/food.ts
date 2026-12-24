@@ -9,6 +9,7 @@ export const foods: [string, number, number, number, number, number, number, str
   ['Rajma', 100, 127, 8.7, 23, 0.5, 6.4, '100 g cooked kidney beans'],
   ['Curd', 100, 61, 3.5, 4.7, 3.3, 0, '100 g plain whole milk yogurt'],
   ['Egg', 50, 78, 6.3, 0.6, 5.3, 0, 'One large boiled egg'],
+  ['Oil', 4.5, 40, 0, 0, 4.5, 0, '1 tsp cooking oil (4.5 g)'],
   ['Chicken', 100, 165, 31, 0, 3.6, 0, '100 g roasted breast'],
   ['Banana', 118, 105, 1.3, 27, 0.4, 3.1, 'One medium banana'],
   ['Oats', 40, 152, 5.3, 27, 2.6, 4, '40 g dry oats'],
@@ -20,6 +21,9 @@ export const foods: [string, number, number, number, number, number, number, str
 export function estimate(input: string): Partial<Entry> | null {
   const clean = input
     .toLowerCase()
+    .replace(/\b(?:cooked|grilled|roasted|steamed|white|olive|vegetable|cooking)\s+/g, '')
+    .replace(/\b(?:tbsp|tablespoons?)\b/g, 'tbsp')
+    .replace(/\b(?:tsp|teaspoons?)\b/g, 'tsp')
     .replace(/chapati|phulka/g, 'roti')
     .replace(/dahi|yogu?rt/g, 'curd')
     .replace(/chickpeas?/g, 'chana')
@@ -32,7 +36,7 @@ export function estimate(input: string): Partial<Entry> | null {
     names: string[] = []
   for (const [name, size, ...rest] of foods) {
     const re = new RegExp(
-      '(?:(\\d+(?:\\.\\d+)?)\\s*(g|grams?|ml|kg|litres?|glasses|glass|cups?|bowls?|slices?)?\\s*(?:of\\s*)?)?\\b' +
+      '(?:(\\d+(?:\\.\\d+)?)\\s*(g|grams?|ml|kg|litres?|glasses|glass|cups?|bowls?|slices?|tbsp|tsp)?\\s*(?:of\\s*)?)?\\b' +
         name.toLowerCase() +
         's?\\b',
       'g',
@@ -41,7 +45,14 @@ export function estimate(input: string): Partial<Entry> | null {
       const n = Number(match[1] || 1),
         unit = match[2] || ''
       const servings =
-        n * (/^(g|grams?|ml)$/.test(unit) ? 1 / size : /^(kg|litres?)$/.test(unit) ? 1000 / size : 1)
+        n *
+        (/^(g|grams?|ml)$/.test(unit)
+          ? 1 / size
+          : /^(kg|litres?)$/.test(unit)
+            ? 1000 / size
+            : name === 'Oil' && unit === 'tbsp'
+              ? 3
+              : 1)
       if (!servings) continue
       names.push(name)
       sources.push(

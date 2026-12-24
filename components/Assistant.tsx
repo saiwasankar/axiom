@@ -12,7 +12,7 @@ import { useChatActions } from './useChatActions'
 import { parseCommand } from '@/lib/assistant'
 export default function Assistant() {
   const { rows, prefs, range, day, today, show, data } = useApp()
-  const [q, set] = useState(() => sessionStorage.getItem('meal-draft') || ''),
+  const [q, set] = useState(''),
     [answer, reply] = useState(''),
     [busy, wait] = useState(false),
     [items, propose] = useState<Entry[]>([]),
@@ -81,7 +81,6 @@ export default function Assistant() {
               .map((x) => x.title)
               .join(', ') || '—'),
         ].join('\n')
-    sessionStorage.removeItem('meal-draft')
     propose([])
     if (!online) {
       const proposals = parseCommand(q, day)

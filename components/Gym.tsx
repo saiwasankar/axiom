@@ -41,15 +41,17 @@ export default function Gym() {
       </Head>
       <div className="stack">
         <Scheduled category="Workout" />
-        <Stats
-          items={[
-            ['Workouts', list.length || '—'],
-            ['Volume', list.length ? pretty(sum(list, volume)) + ' kg' : '—'],
-            ['Training time', list.length ? duration(sum(list)) : '—'],
-            ['Active days · week', count('Weekly')],
-            ['Active days · month', count('Monthly')],
-          ]}
-        />
+        <div key={list.length} className="gymSummary">
+          <Stats
+            items={[
+              ['Workouts', list.length || '—'],
+              ['Volume', list.length ? pretty(sum(list, volume)) + ' kg' : '—'],
+              ['Training time', list.length ? duration(sum(list)) : '—'],
+              ['Active days · week', count('Weekly')],
+              ['Active days · month', count('Monthly')],
+            ]}
+          />
+        </div>
         <div className="two">
           <Panel title="Strength · heaviest set">
             {exercise ? (

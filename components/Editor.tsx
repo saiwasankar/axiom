@@ -1,3 +1,5 @@
+import { requestAssistant } from '@/lib/provider'
+import { cloud } from '@/lib/storage'
 import { WeekDays } from './TaskCapture'
 import { useState } from 'react'
 import { Trash2, Plus, X } from 'lucide-react'
@@ -57,7 +59,7 @@ export function Targets({
   )
 }
 export function Editor({ item }: { item: Entry }) {
-  const { data, prefs, rows, save, show, remove, update, message, go, today } = useApp()
+  const { data, prefs, rows, save, show, remove, update, message, today } = useApp()
   const k = item.kind,
     existing = data.records.find((x) => x.id === item.id)
   const auto = ['body', 'water', 'sleep', 'progress'].includes(k)
@@ -148,7 +150,9 @@ export function Editor({ item }: { item: Entry }) {
   function exercise(i: number, x: Partial<Exercise>) {
     patch({ exercises: list.map((e, j) => (j === i ? { ...e, ...x } : e)) })
   }
+  const [estimating, setEstimating] = useState(false)
   function submit() {
+    if (estimating) return
     if (weekly && week.every((d) => r.skip?.includes(d))) return setError('Choose at least one day.')
     if (annual && (r.day.slice(0, 4) !== r.end?.slice(0, 4) || r.day === r.end))
       return setError('Choose an annual goal within a single calendar year, or select a shorter level.')
@@ -218,6 +222,31 @@ export function Editor({ item }: { item: Entry }) {
     search('')
     setError('')
   }
+  async function estimateMeal() {
+    if (!description.trim() || estimating) return
+    setError('')
+    setEstimating(true)
+    try {
+      const reply = await requestAssistant(
+        'Log the described food as exactly one meal proposal. Combine all ingredients including oil into a single total for the whole amount eaten. Include numeric calories in kcal and protein in grams. State portion assumptions concisely. If no food is described return no proposals.',
+        r.day,
+        description,
+      )
+      const [meal] = reply.proposals
+      if (
+        reply.proposals.length !== 1 ||
+        meal.kind !== 'meal' ||
+        meal.calories == null ||
+        meal.protein == null
+      )
+        throw Error('Try adding portion sizes or estimate locally.')
+      useMeal({ ...meal, servings: 1, source: ('AI estimate · ' + reply.answer).slice(0, 1000) })
+    } catch (err) {
+      setError((err as Error).message + ' You can also estimate locally.')
+    } finally {
+      setEstimating(false)
+    }
+  }
   const parent = rows.find((t) => t.id === r.parent)
   return (
     <Pop
@@ -229,6 +258,8 @@ export function Editor({ item }: { item: Entry }) {
     >
       <form
         className="stack"
+        aria-busy={estimating}
+        inert={estimating}
         onSubmit={(e) => {
           e.preventDefault()
           submit()
@@ -239,76 +270,76 @@ export function Editor({ item }: { item: Entry }) {
             <div className="stack">
               <Field label="Describe your meal for an estimate">
                 <textarea
+                  maxLength={2000}
                   value={description}
                   onChange={(e) => describe(e.target.value)}
-                  placeholder="Two rotis, 100 grams of paneer and a glass of milk"
+                  placeholder="250 g cooked chicken breast, 1 tsp oil and a bowl of rice"
                 />
               </Field>
               <div className="actions">
+                {cloud && (
+                  <Button disabled={!description.trim()} onClick={estimateMeal}>
+                    {estimating ? 'Estimating…' : 'Estimate with AI'}
+                  </Button>
+                )}
                 <Button
-                  variant="secondary"
+                  variant={cloud ? 'outline' : 'default'}
+                  disabled={!description.trim()}
                   onClick={() => {
-                    const m = estimate(description)
-                    if (m) useMeal(m)
-                    else setError('No known foods found. Try the assistant or enter values manually.')
+                    const meal = estimate(description)
+                    if (meal) useMeal(meal)
+                    else setError('No known foods found. Enter values manually.')
                   }}
                 >
                   Estimate locally
                 </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    sessionStorage.setItem('meal-draft', description)
-                    go('AI Assistant')
-                  }}
-                >
-                  Ask AI
-                </Button>
               </div>
-              <Field label="Search foods, saved meals and frequent foods">
-                <input
-                  placeholder="Search roti, dal, eggs…"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </Field>
-              <div className="actions">
-                {unique
-                  .filter((m) => m.title.toLowerCase().includes(query.toLowerCase()))
-                  .slice(0, 4)
-                  .map((m) => (
-                    <Button key={m.id} size="sm" variant="secondary" onClick={() => useMeal(m)}>
-                      {m.saved ? '★ ' : ''}
-                      {m.title.slice(0, 23)}
-                    </Button>
-                  ))}
-                {foods
-                  .filter((f) => f[0].toLowerCase().includes(query.toLowerCase()))
-                  .slice(0, 6)
-                  .map((f) => (
-                    <Button key={f[0]} size="sm" variant="outline" onClick={() => useMeal(estimate(f[0])!)}>
-                      {f[0]}
-                    </Button>
-                  ))}
-              </div>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
               {r.source && (
-                <div className="muted">
-                  {r.source}
-                  <br />
-                  Review recognized foods and portions. Unrecognized ingredients are omitted.{' '}
-                  <a target="_blank" rel="noreferrer" href="https://fdc.nal.usda.gov/">
-                    USDA FoodData Central
-                  </a>{' '}
-                  ·{' '}
-                  <a
-                    target="_blank"
-                    rel="noreferrer"
-                    href="https://shop.amul.com/en/product/amul-high-protein-paneer-400-g-or-pack-of-24"
-                  >
-                    Amul
-                  </a>
+                <div className="mealResult" key={r.source}>
+                  <strong>
+                    {r.calories == null ? '—' : pretty(r.calories * (r.servings || 1))} kcal ·{' '}
+                    {r.protein == null ? '—' : pretty(r.protein * (r.servings || 1))} g protein
+                  </strong>
+                  <small>{r.source}</small>
+                  {!r.source.startsWith('AI estimate') && (
+                    <small>Only recognized ingredients are counted.</small>
+                  )}
                 </div>
               )}
+              <details>
+                <summary>Saved meals & food search</summary>
+                <Field label="Search foods, saved meals and frequent foods">
+                  <input
+                    placeholder="Search roti, dal, eggs…"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </Field>
+                <div className="actions">
+                  {unique
+                    .filter((m) => m.title.toLowerCase().includes(query.toLowerCase()))
+                    .slice(0, 4)
+                    .map((m) => (
+                      <Button key={m.id} size="sm" variant="secondary" onClick={() => useMeal(m)}>
+                        {m.saved ? '★ ' : ''}
+                        {m.title.slice(0, 23)}
+                      </Button>
+                    ))}
+                  {foods
+                    .filter((f) => f[0].toLowerCase().includes(query.toLowerCase()))
+                    .slice(0, 6)
+                    .map((f) => (
+                      <Button key={f[0]} size="sm" variant="outline" onClick={() => useMeal(estimate(f[0])!)}>
+                        {f[0]}
+                      </Button>
+                    ))}
+                </div>
+              </details>
             </div>
           </>
         )}
@@ -413,7 +444,7 @@ export function Editor({ item }: { item: Entry }) {
                   ))}
                 </datalist>
                 {list.map((ex, i) => (
-                  <div className="fields" key={i + '-' + list.length}>
+                  <div className="fields exerciseEntry" key={i}>
                     <Field label="Exercise">
                       <input
                         required
@@ -692,7 +723,7 @@ export function Editor({ item }: { item: Entry }) {
             </Field>
           )}
         </div>
-        {error && (
+        {error && k !== 'meal' && (
           <p role="alert" className="error">
             {error}
           </p>
@@ -725,7 +756,7 @@ export function Editor({ item }: { item: Entry }) {
             <Button className="ml-auto" variant="ghost" onClick={() => show(null)}>
               Cancel
             </Button>
-            <Button type="submit">
+            <Button disabled={estimating} type="submit">
               {r.source ? 'Confirm and save' : existing ? 'Save changes' : 'Save ' + labels[k].toLowerCase()}
             </Button>
           </div>
