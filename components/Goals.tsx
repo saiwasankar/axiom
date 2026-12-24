@@ -11,14 +11,14 @@ import {
 } from '@xyflow/react'
 import { Plus, Minus, Network, List } from 'lucide-react'
 import { Head, Button, Icon, Panel, Meter, Empty, useApp } from './ui'
-import { Entry, metrics } from '@/lib/model'
+import { Entry, metrics, make } from '@/lib/model'
 import { kind, goalStats, pretty, percent, sum } from '@/lib/engine'
 import { annualGoals, yearCutoff } from '@/lib/annual'
 import { between, fmt } from '@/lib/dates'
 export default function Goals() {
-  const { rows, prefs, show, edit, range, day, today, period } = useApp()
+  const { rows, prefs, show, save, message, range, day, today, period } = useApp()
   const [map, setMap] = useState(false),
-    [closed, collapse] = useState<string[]>([])
+    [expanded, expand] = useState<string[]>([])
   const goals = kind(rows, 'goal')
   const [allYears, setAllYears] = useState(false)
   const annual = period === 'Yearly' && !allYears
@@ -29,14 +29,15 @@ export default function Goals() {
   function tree(g: Entry, level = 0) {
     if (level > 5) return
     display.push({ g, level })
-    if (!closed.includes(g.id)) goals.filter((x) => x.parent === g.id).forEach((x) => tree(x, level + 1))
+    if (map || expanded.includes(g.id))
+      goals.filter((x) => x.parent === g.id).forEach((x) => tree(x, level + 1))
   }
   roots.forEach((x) => tree(x))
   const cards = display.map(({ g, level }) => {
     const s = goalStats(g, rows, prefs, annual ? yearCutoff(day, today) : day > today ? today : day)
     const has = goals.some((x) => x.parent === g.id)
     const change = () =>
-      collapse(closed.includes(g.id) ? closed.filter((i) => i !== g.id) : [...closed, g.id])
+      expand(expanded.includes(g.id) ? expanded.filter((i) => i !== g.id) : [...expanded, g.id])
     return {
       g,
       level,
@@ -55,21 +56,44 @@ export default function Goals() {
       label: (
         <div className="goalNode">
           <div className="flex gap-2 items-center">
-            {has && (
-              <Icon className="nodrag" label={closed.includes(g.id) ? 'Expand' : 'Collapse'} onClick={change}>
-                {closed.includes(g.id) ? <Plus /> : <Minus />}
+            {has && !map && (
+              <Icon
+                className="nodrag"
+                label={expanded.includes(g.id) ? 'Collapse' : 'Expand'}
+                onClick={change}
+              >
+                {expanded.includes(g.id) ? <Minus /> : <Plus />}
               </Icon>
             )}
             <button className="nodrag text-left flex-1" onClick={() => show({ view: 'goalDetail', item: g })}>
               <h3>{g.title}</h3>
               <small>
-                {metrics[g.metric!]} · {g.tags || 'Annual goal'} ·{' '}
-                {fmt(g.end!, { month: 'short', day: 'numeric', year: 'numeric' })}
+                {g.note?.startsWith('Measure in ') ? g.note.slice(11) : metrics[g.metric!]} ·{' '}
+                {g.tags || 'Annual goal'} · {fmt(g.end!, { month: 'short', day: 'numeric', year: 'numeric' })}
               </small>
             </button>
             <b>{percent(s.pct)}</b>
           </div>
           <Meter value={s.pct} />
+          {g.metric === 'manual' && s.remaining >= 1 && today >= g.day && today <= g.end! && (
+            <button
+              className="link nodrag"
+              onClick={() => {
+                const milestone = goals.find(
+                  (x) =>
+                    x.parent === g.id &&
+                    x.tags === 'Monthly goal' &&
+                    x.metric === 'manual' &&
+                    x.day <= today &&
+                    x.end! >= today,
+                )
+                save(make('progress', today, { amount: 1, parent: milestone?.id || g.id, title: g.title }))
+                message('Added 1 to ' + g.title)
+              }}
+            >
+              +1 {g.note?.startsWith('Measure in ') ? g.note.slice(11).replace(/s$/, '') : 'unit'} today
+            </button>
+          )}
           <small>
             {pretty(s.done)} of {pretty(s.target)} · {s.status} · +
             {pretty(
@@ -94,7 +118,7 @@ export default function Goals() {
           {map ? <List /> : <Network />}
           {map ? 'List' : 'Goal map'}
         </Button>
-        <Button onClick={() => edit('goal')}>
+        <Button onClick={() => show({ view: 'setup' })}>
           <Plus />
           New goal
         </Button>

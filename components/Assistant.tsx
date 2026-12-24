@@ -1,3 +1,4 @@
+import { Dictate } from './Dictate'
 import { useState } from 'react'
 import { Sparkles, ArrowRight } from 'lucide-react'
 import { useApp, Head, Button, Panel } from './ui'
@@ -70,6 +71,7 @@ export default function Assistant() {
           'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
           'Workouts ' + (kind(subset, 'workout').length || '—'),
           'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
+          'Pages read ' + sum(kind(subset, 'reading')),
           'Water ml ' + (sum(kind(subset, 'water')) || '—'),
           'Habit check-ins ' + (habits.join(', ') || '—'),
           'Annual goals ' + (goals.join(', ') || '—'),
@@ -169,6 +171,10 @@ export default function Assistant() {
             }}
             placeholder="What would you like to review or log?"
             maxLength={2000}
+          />
+          <Dictate
+            disabled={busy}
+            onText={(text) => set((prev) => (prev + ' ' + text).trim().slice(0, 2000))}
           />
           <Button disabled={!q.trim() || busy} onClick={ask}>
             {busy ? 'Thinking…' : online ? 'Ask AI' : 'Run locally'}

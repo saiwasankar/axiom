@@ -133,11 +133,18 @@ export function AnnualDashboard() {
               {busy ? 'Drafting…' : 'Suggest with AI'}
             </Button>
           )}
+          <Button variant="outline" onClick={() => go('Tasks & Habits')}>
+            Yearly tasks
+          </Button>
           <Button variant="outline" onClick={() => go('Goals')}>
             <Network />
             View goals
           </Button>
-          <Button onClick={() => edit('goal', { day: start, end, tags: stages[0] })}>
+          <Button
+            onClick={() =>
+              canPlan ? show({ view: 'setup' }) : edit('goal', { day: start, end, tags: stages[0] })
+            }
+          >
             <Plus />
             New goal
           </Button>
@@ -157,7 +164,10 @@ export function AnnualDashboard() {
             <section key={metric} style={{ '--area': color } as CSSProperties} className="panel annualCard">
               <h3>
                 <Icon size={19} />
-                {name}
+                {metric === 'manual' &&
+                assigned.some(({ goal }) => goal.metric === 'books' || goal.metric === 'reading')
+                  ? 'Personal goals'
+                  : name}
               </h3>
               {assigned.length ? (
                 assigned.map(({ goal, stats }) => (

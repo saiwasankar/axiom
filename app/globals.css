@@ -1695,7 +1695,6 @@ textarea::placeholder {
   .bento [data-card='Finance'] {
     grid-column: span 4;
   }
-  .bento [data-card='Quick capture'],
   .bento [data-card='Journal'] {
     grid-column: span 5;
   }

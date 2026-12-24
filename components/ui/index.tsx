@@ -1,4 +1,3 @@
-import { Walkthrough } from '../Walkthrough'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X, ArrowUpRight, Plus, ChevronRight } from 'lucide-react'
 import { cva, type VariantProps } from 'class-variance-authority'
@@ -13,6 +12,7 @@ export const routes = [
   'Gym & Fitness',
   'Diet & Nutrition',
   'Study',
+  'Books',
   'Tasks & Habits',
   'Finance',
   'AI Assistant',
@@ -109,8 +109,7 @@ export function Pop({
   children: ReactNode
   wide?: boolean
 }) {
-  const { show, modal } = useApp()
-  const tour = modal?.view === 'goalDetail' ? 'Goal details' : modal?.view === 'menu' ? 'Profile' : title
+  const { show } = useApp()
   return (
     <Dialog.Root
       open
@@ -129,7 +128,6 @@ export function Pop({
               </Button>
             </Dialog.Close>
           </div>
-          <Walkthrough screen={tour} />
           {children}
         </Dialog.Content>
       </Dialog.Portal>

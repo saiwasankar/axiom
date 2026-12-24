@@ -15,7 +15,7 @@ For your 2027 plan, you can spend most of your time in **My plan** and **Dashboa
 | Log how long you studied | **Dashboard → Study → Study · 25 min**, or **Study → Log session** for the actual duration |
 | Record that you finished a book | **Goal trail → the month's Finish one book milestone → Log progress** |
 
-### Your first walkthrough
+### Example for an existing plan
 
 1. Open **My plan** in the left sidebar. On a phone, open the sidebar with the menu button first.
 2. Click **View 2027 yearly goals**. This opens the overview with your seven goals. The year is beside the arrows at the top. If you open **Yearly** directly and see **2026**, use the right arrow to select **2027**.
@@ -43,8 +43,9 @@ Gym training is scheduled Monday, Tuesday, Friday, and Saturday, with a Sunday r
 
 ## Create or change a plan
 
-- **Add a plan:** Open **My plan → Plan more goals** or **Settings → Run setup**. In **Enter goals**, fill in **Goal**, **Target**, **Unit**, and **Deadline**. Set the year first. Use **Distribute evenly**, expand a month to review the dates, and click **Save plan** when ready.
-- **Use AI Canvas:** With a configured cloud account and AI provider, open **AI Canvas**, describe your year, and choose **Draft with AI**. Review the proposed goals and actions. You can revise the draft before saving.
+- Open **Goals → New goal**. Type or dictate a goal like “Read 600 pages”. Choose **Make a simple plan** or **Suggest tasks with AI**. Adjust the target, daily task and days per week, then choose **Save plan**.
+- Use **Import from Notion** to load a connected page or Markdown export. Review the text in the goal field before generating tasks.
+- In **Tasks**, select **Weekly**, tap the days you want and add one task per line. Click a task title to change the days. A previous week’s task can be reused with its weekdays. Monthly and yearly plans repeat daily through the end of the selected period.
 - **Edit a goal:** Click it in **Goals**, the yearly overview, or the trail, then choose **Edit goal**. Use **Add subgoal** for a linked milestone. When changing a deadline, review the child milestones and scheduled tasks as well.
 - **Make or change a task:** Open **Tasks & Habits**, click **Task** or **Habit**, and fill in the title and date. Use **Repeat** for ongoing routines. A recurring task series can be edited by clicking its title. In **Calendar**, dragging a recurring event to another date moves that occurrence.
 - **Import a plan:** Use **My plan → Import plan** to paste compatible AXIOM plan JSON. Click **Review import**, check the entries, and choose **Add plan entries**. Use Settings for full workspace backups.
@@ -53,7 +54,7 @@ Gym training is scheduled Monday, Tuesday, Friday, and Saturday, with a Sunday r
 
 | Screen | How to use it |
 | --- | --- |
-| **Dashboard** | See priorities, tasks, habits, and activity cards for the chosen period. Use the week strip or greeting date to switch days. **Quick capture** creates tasks from one item per line. **Customize** adjusts your cards. |
+| **Dashboard** | See priorities, tasks, habits, and activity cards for the chosen period. Use the week strip or greeting date to switch days. Use the field in **Tasks** to add tasks and the flag to pin a priority. **Customize** adjusts your cards. |
 | **Now / Next** | See your current timed block and the next scheduled item. When no block is active and a task is due today, choose a task and start a **25 min focus** session. Mark the task complete separately when done. |
 | **My plan and Goal trail** | Move between yearly outcomes, monthly milestones, and daily actions. The trail lists saved monthly checkpoints. Choose an action date within that month to see its linked tasks. |
 | **Calendar** | Review **Day**, **Week**, or **Month**. Add an **Event** with a date, time, and duration to make a scheduled block. Study and workout events can be logged from their trackers. |
@@ -62,7 +63,8 @@ Gym training is scheduled Monday, Tuesday, Friday, and Saturday, with a Sunday r
 | **Gym & Fitness** | Use **Log workout** to enter a session with exercises, sets, reps, and weights. Review workout history and training volume. |
 | **Study** | Add a subject such as DSA, log minutes, use the focus timer, or save coursework and exam items. |
 | **Diet & Nutrition** | Log meals and servings. Review food estimates before saving. A saved meal can be pinned as a quick-log preset on the dashboard. |
-| **Water, sleep, and journal** | Open the relevant dashboard card for details. Water supports quick logging. Use **Log sleep** for hours and the Journal card for a reflection. |
+| **Books** | Add your current title, starting page and optional total. A tap adds one page. The library shows reading history. New plans measured in pages count taps, and plans measured in books count the last page of each book with a total. |
+| **Water, sleep, and journal** | Tap the water card to add 250 ml. Use its settings icon for your target, history and other amounts. Use **Log sleep** for hours and the Journal card for a reflection. |
 | **Finance** | Record income, expenses, budgets, savings goals, and subscriptions. The dashboard masks finance totals. Open Finance to view them. |
 | **AI Assistant and To-do chat** | Try `Add task: Review arrays tomorrow` or `Complete task: Review arrays`. Confirm any draft that opens an editor before it is saved. Cloud planning requires a provider connection. |
 | **Analytics and Leaderboard** | Review recorded activity, completion rates, and streaks. Leaderboard currently shows a private view of your own progress. |
@@ -76,6 +78,6 @@ Gym training is scheduled Monday, Tuesday, Friday, and Saturday, with a Sunday r
 
 **How do I undo a quick log?** Use **Undo** on the tracker card after a quick log. For older entries, open the tracker’s history and edit or delete the record. Use **Settings → Recently deleted** to recover an accidental deletion.
 
-**Why isn't AI drafting available?** The local planner works with **Enter goals → Distribute evenly**. **Draft with AI** and **AI Canvas** use the configured cloud AI service.
+**Why isn't AI drafting available?** Choose **Make a simple plan** to draft locally. AI suggestions require a signed-in cloud workspace and a configured provider.
 
 **Where is my data?** In local mode, **Continue on this device** opens the workspace in that browser profile at that exact address. Use the same browser and URL to return to it. Cloud workspaces use email verification and store records under the signed-in account. Save a JSON backup before clearing browser data. Restore replaces the current workspace after confirmation, so export a backup of the current workspace first. Keep backup files private.

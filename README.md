@@ -11,9 +11,11 @@ pnpm install --frozen-lockfile
 pnpm dev --hostname 127.0.0.1
 ```
 
-Open [AXIOM](http://127.0.0.1:3000). Enter your email and choose **Continue on this device** for a local workspace. With Supabase configured, enter the one-time code sent to your email. On your first visit, choose **Enter goals** for a table of outcomes, targets, units and deadlines or **AI Canvas** to describe your year. Expand a month to review its milestone, action and dates. **Save plan** adds the goals and recurring tasks together. **Settings → Run setup** adds another plan. In December the default planning year is next year.
+Open [AXIOM](http://127.0.0.1:3000). Choose **Continue on this device** for a local workspace. Cloud accounts use an email code. Type a goal, dictate it, or select an example. **Make a simple plan** creates a local draft. **Suggest tasks with AI** sends the text to your configured assistant. Edit the target, deadline, daily action and frequency before choosing **Save plan**. In December, the planner defaults to next year. Return through **Goals → New goal**.
 
-- Open the mountain button next to Search to choose Alpine lake, Northern lights or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
+- In **Tasks**, type one task per line. **Weekly** lets you select days and reuse a task from the previous week. Each scheduled day has its own checkoff. **Monthly** and **Yearly** add daily tasks from the selected date through the end of that period.
+- Tap **Water intake** for 250 ml or **Books** for one page. Use the settings icon to edit the water goal, and the library icon to switch books or see 12 weeks of reading history. Both cards offer undo.
+- Open the mountain button next to Search to choose Alpine lake, Northern lights, Ink & cobalt or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
 - Use **Quick add** to log an activity. High priority tasks appear in Top priorities. Use the dashboard date control to review or backfill a day. Today returns to the current date.
 - Search with ⌘K or Ctrl+K. Search excludes financial records.
 - Create a goal and choose the quantity to track. Click its title to review pace, add a milestone, log manual progress or inspect the records behind the number. **All years** includes upcoming goals, such as 2027 goals created in 2026.
@@ -35,7 +37,18 @@ The tables have owner-scoped row-level security. The save function runs with cal
 
 Cloud AI requires authenticated Supabase mode. Set the server-only `GEMINI_API_KEY` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. In Vercel, add the key as a production Secret. Alternatively, set `AI_API_KEY` and set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
 
-With **Distribute evenly**, the manual table creates a local draft without calling AI. **Draft with AI** sends the supplied goals or summary to the configured provider and returns a reviewable schedule.
+**Dictate** uses browser speech recognition in English or Hindi. The browser may process audio remotely. AXIOM sends the edited transcript to the AI provider when you request suggestions. The local planner accepts up to eight short goals, one per line.
+
+### Optional Notion import
+
+**Import from Notion** accepts Markdown and text exports in both modes. To enable direct page import for the owner of this single-person deployment, create a read-only [Notion connection](https://developers.notion.com/guides/notion-api/quick-start), share the goals page with it, and set two server variables in Vercel or .env.local.
+
+- `NOTION_API_KEY` holds the internal connection secret.
+- `NOTION_USER_ID` holds the owner's **Supabase Auth user UUID**. Other signed-in users cannot use this connection.
+
+Restart or redeploy after changing the environment. Choose **Import from Notion → Read page** to load up to 6,000 characters from [Notion’s page Markdown endpoint](https://developers.notion.com/reference/retrieve-page-markdown). Review the text before requesting a plan. Import is a snapshot. AXIOM does not write to Notion or keep pages synced.
+
+### Assistant data
 
 Local mode parses basic water, study, workout and known food entries, generates a weekday study draft and summarizes logged data. The assistant chat cloud toggle is off initially. Online requests send the typed message, selected progress totals and relevant task, habit and goal titles to the configured provider. The dashboard insight action sends totals only. No financial records, journal text or photos are included automatically. Avoid typing sensitive information into prompts. Proposals open editable forms and require manual save. The server route cannot write to the workspace.
 
@@ -44,7 +57,7 @@ The food catalogue uses rounded estimates and simple portion models based on [US
 ## Progress rules
 
 - Local date keys keep historical entries on their original calendar day. Audit timestamps use UTC. Weeks start Monday. The three-month view includes the selected calendar month and two preceding months. Yearly covers January through December of the selected year.
-- The completion ring combines due tasks, habit occurrences and configured daily nutrition or hydration targets with recorded measurements. A blank means no applicable data. A scheduled, unchecked item counts as incomplete. Heatmaps count days with recorded activity.
+- Daily progress shows completed tasks and habits over scheduled occurrences. Water and nutrition targets appear separately when logged. Period and analytics scores combine due tasks, habit occurrences and configured daily nutrition or hydration targets with recorded measurements. A blank means no applicable data. A scheduled, unchecked item counts as incomplete. Heatmaps count days with recorded activity.
 - Automatic goal progress counts each matching record once within the goal dates, up to the selected day. Manual goals include descendant manual updates. Milestone goals count completed direct children. Training volume sums sets × repetitions × kilograms for each exercise.
 - Required weekly pace is remaining quantity divided by remaining calendar weeks. Schedule status and projections use available days, excluding holidays and, for fitness, rest days. Projections extrapolate observed pace. No automatic catch-up workouts or nutrition targets are scheduled.
 - Leaderboard is a private self-view. Its normalized metrics are active days divided by elapsed days and the arithmetic mean of annual goal completion. Multiplayer, invitations and sharing are disabled. The reserved social tables have no user grants or access policies.

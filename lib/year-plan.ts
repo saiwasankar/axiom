@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { asDate, days, month, add } from './dates'
+import { asDate, days, month, add, monday } from './dates'
 import { make, type Entry, type Prefs } from './model'
 
 export const objective = z.object({
@@ -47,7 +47,7 @@ export function evenPlan(goal: Objective, start: string): Draft {
     ...goal,
     months: Array.from({ length: monthsUntil(start, goal.end) }, () => ({
       milestone: goal.title,
-      action: 'Work on ' + goal.title,
+      action: suggestAction(goal.title),
       weight: 1,
       daysPerWeek: 3,
     })),
@@ -58,6 +58,7 @@ export function schedule(goal: Draft, start: string, prefs: Prefs) {
   const total = goal.months.reduce((n, p) => n + p.weight, 0)
   let weight = 0
   let assigned = 0
+  const planned = new Map<string, number>()
   return goal.months.map((phase, index) => {
     const from = index ? month(start, index) : start
     const end = index === goal.months.length - 1 ? goal.end : add(month(start, index + 1), -1)
@@ -69,19 +70,28 @@ export function schedule(goal: Draft, start: string, prefs: Prefs) {
       (d) => !prefs.holidays.includes(d) && !prefs.rest.includes(asDate(d).getUTCDay()),
     )
     const dates: string[] = []
-    for (let offset = 0; offset < available.length; offset += 7) {
-      const week = available.slice(offset, offset + 7)
-      const count = Math.min(week.length, Math.ceil((week.length * phase.daysPerWeek) / 7))
+    // A calendar week can straddle two phases. Keep its frequency cap across both.
+    for (let key = monday(from); key <= end; key = add(key, 7)) {
+      const week = available.filter((d) => d >= key && d <= add(key, 6))
+      const used = planned.get(key) || 0
+      const limit = Math.max(0, phase.daysPerWeek - used)
+      const count = Math.min(week.length, limit, Math.ceil((week.length * phase.daysPerWeek) / 7))
       for (let n = 0; n < count; n++) dates.push(week[Math.floor((n * week.length) / count)])
+      planned.set(key, used + count)
     }
     return { ...phase, from, end, amount, dates }
   })
 }
 
 export function planEntries(goal: Draft, start: string, prefs: Prefs) {
+  const metric = /^pages?$/i.test(goal.unit.trim())
+    ? 'reading'
+    : /^books?$/i.test(goal.unit.trim())
+      ? 'books'
+      : 'manual'
   const annual = make('goal', start, {
     title: goal.title,
-    metric: 'manual',
+    metric,
     tags: 'Annual goal',
     category: 'Numerical',
     target: goal.target,
@@ -92,7 +102,7 @@ export function planEntries(goal: Draft, start: string, prefs: Prefs) {
   for (const phase of schedule(goal, start, prefs)) {
     const milestone = make('goal', phase.from, {
       title: phase.milestone,
-      metric: 'manual',
+      metric,
       tags: 'Monthly goal',
       category: 'Milestone',
       parent: annual.id,
@@ -103,7 +113,11 @@ export function planEntries(goal: Draft, start: string, prefs: Prefs) {
     if (phase.amount) records.push(milestone)
     else if (phase.dates.length)
       records.push(
-        make('task', phase.dates.at(-1)!, { title: phase.milestone, tags: 'Year plan', parent: annual.id }),
+        make('task', phase.dates.at(-1)!, {
+          title: ('Review progress · ' + phase.milestone).slice(0, 160),
+          tags: 'Year plan',
+          parent: annual.id,
+        }),
       )
     if (phase.dates.length)
       records.push(
@@ -118,4 +132,45 @@ export function planEntries(goal: Draft, start: string, prefs: Prefs) {
       )
   }
   return records
+}
+
+function suggestAction(title: string) {
+  if (/\b(read|books?|pages?)\b/i.test(title)) return 'Read for 15 minutes before bed'
+  if (/\b(dsa|leetcode|algorithms?)\b/i.test(title)) return 'Solve one practice problem and note the approach'
+  if (/portfolio|website/i.test(title)) return 'Spend 20 minutes building one portfolio section'
+  if (/course|study|exam|learn/i.test(title)) return 'Study one topic and write three recall questions'
+  if (/write|writing/i.test(title)) return 'Draft one paragraph without editing'
+  return ('Spend 15 minutes on ' + title).slice(0, 160)
+}
+
+// Device-only fallback. Keep the user's wording and expose every inferred value for review.
+export function localDrafts(text: string, start: string, end: string): Draft[] {
+  const lines = text
+    .split(/[\n;]+/)
+    .filter((line) => !/^[-*] \[x\]/i.test(line.trim()))
+    .map((line) => line.replace(/^\s*(?:[-*#]+|\d+\.)?\s*(?:\[ \])?\s*/, '').trim())
+    .filter(Boolean)
+  if (!lines.length || lines.length > 8 || lines.some((line) => line.length > 100))
+    throw Error('For a local plan, enter up to 8 short goals, one per line (100 characters each).')
+  return lines.map((title) => {
+    const match = title.match(
+      /\b(\d{1,6})\s+(pages?|books?|lessons?|projects?|problems?|chapters?|sessions?|workouts?|courses?|articles?|hours?)\b/i,
+    )
+    const deadline = title.match(/\bby\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i)
+    const m = deadline ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(deadline[1].toLowerCase()) / 3 : 11
+    const due = add(month(start.slice(0, 4) + '-01-01', m + 1), -1)
+    const draft = evenPlan(
+      {
+        title,
+        target: Number(match?.[1]) || 1,
+        unit: match?.[2] || 'milestone',
+        end: due >= start ? due : end,
+      },
+      start,
+    )
+    const frequency = title.match(/\b([1-7])\s*(?:x|days?|times?)\s*(?:a|per|each|\/)\s*week/i)
+    for (const phase of draft.months)
+      phase.daysPerWeek = /daily|every day/i.test(title) ? 7 : Number(frequency?.[1]) || 3
+    return draft
+  })
 }

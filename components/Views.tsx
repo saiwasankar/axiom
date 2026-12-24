@@ -1,3 +1,4 @@
+import { Books } from './Books'
 import dynamic from 'next/dynamic'
 import { Head, Panel, Add, useApp } from './ui'
 import { labels } from '@/lib/model'
@@ -29,6 +30,8 @@ export default function Views() {
       return <Gym />
     case 'Diet & Nutrition':
       return <Nutrition />
+    case 'Books':
+      return <Books />
     case 'Study':
       return <Study />
     case 'Tasks & Habits':

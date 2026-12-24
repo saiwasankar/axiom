@@ -1,0 +1,647 @@
+/* Day planning and tracker controls */
+.bento .tile[data-card='Tasks'] {
+  grid-row: span 1;
+}
+@media (min-width: 1001px) {
+  :root
+    .shell
+    .bento
+    .tile:is([data-card='Daily progress'], [data-card='Tasks'], [data-card='Top priorities']) {
+    grid-column: span 4;
+  }
+}
+.bento .tile .metricIcon,
+.bento .tile .glass {
+  width: min(25%, 58px);
+  height: auto;
+  filter: saturate(0.65);
+  opacity: 0.72;
+}
+.bento .metricBody strong,
+.pageCount strong {
+  font-variant-numeric: tabular-nums;
+}
+.bento .tapCard {
+  --tint: var(--blue);
+  isolation: isolate;
+}
+.tapCard .sectionTitle {
+  gap: 4px;
+}
+.tapCard .sectionTitle h3 button {
+  text-align: left;
+}
+.tapSurface {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  text-align: left;
+  flex: 1;
+  width: 100%;
+  font-size: 13px;
+}
+.tapSurface::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.tapOption {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--tint);
+  border-radius: 8px;
+}
+.tapOption:hover {
+  background: var(--surface);
+}
+.tapSurface .metricBody {
+  margin: 0;
+}
+.tapSurface .metricBody small,
+.bookInfo small,
+.shelfRow small {
+  display: block;
+  color: var(--sub);
+  margin-top: 4px;
+}
+.tapSurface .tileAction {
+  margin-top: auto;
+}
+.bento .tileAction {
+  min-height: 36px;
+  padding-inline: 8px;
+  gap: 6px;
+}
+.bento .quickLogLinks {
+  min-height: 30px;
+  align-items: center;
+}
+.tapFooter,
+.captureFoot,
+.bookInfo,
+.shelfLabels,
+.shelfRow > button:first-child,
+.dictate,
+.inputBar,
+.exampleGoals {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tapFooter,
+.captureFoot,
+.shelfLabels,
+.shelfRow > button:first-child {
+  justify-content: space-between;
+}
+.tapFooter {
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--sub);
+}
+.tapFooter .met {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--success, #8ae5ac);
+  font-weight: 650;
+}
+.bento .waterCard.goalMet {
+  border-color: color-mix(in srgb, var(--success, #8ae5ac) 56%, transparent);
+}
+.waterSettings,
+.taskCapture,
+.shelfRow {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.waterSettings input {
+  margin-top: 5px;
+}
+.waterSettings button {
+  font-size: 12px;
+  white-space: normal;
+}
+.cover {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 46px;
+  border-radius: 3px 7px 7px 3px;
+  background: var(--tint);
+  color: var(--bg);
+  box-shadow:
+    inset 4px 0 #0002,
+    inset 5px 0 #fff6,
+    inset 0 -3px #0003;
+}
+.bookInfo b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+.pageCount {
+  font-size: 12px;
+  color: var(--sub);
+}
+.pageCount strong {
+  font-size: 23px;
+  color: var(--text);
+}
+.pageLine {
+  height: 4px;
+  border-radius: 10px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pageLine i {
+  display: block;
+  background: var(--blue);
+  height: 100%;
+}
+.tapSurface strong {
+  display: inline-block;
+  animation: countIn 0.25s ease-out;
+}
+@keyframes countIn {
+  from {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+}
+.shelfLabels {
+  color: var(--sub);
+  font-size: 12px;
+}
+.shelfRow {
+  padding-block: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.shelfRow > button:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.shelfRow b {
+  white-space: nowrap;
+}
+.shelfRow .link {
+  justify-self: end;
+}
+.readingGrid {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+.readingGrid button {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  min-width: 0;
+}
+.readingGrid button[aria-pressed='true'] {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.readingGrid + .weekFoot {
+  color: var(--sub);
+  margin-top: 12px;
+  border-color: var(--line);
+}
+.readingGrid + .weekFoot svg {
+  color: var(--blue);
+}
+.weekFoot {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.targetCount {
+  font-size: 11px;
+  color: inherit;
+  opacity: 0.85;
+  margin-top: 5px;
+}
+.taskCapture {
+  margin-top: auto;
+  padding-top: 6px;
+  cursor: default;
+}
+.scopeTabs,
+.dayPicks {
+  display: grid;
+  gap: 3px;
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 3px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dayPicks {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.scopeTabs button,
+.dayPicks button {
+  font-size: 12px;
+  padding: 8px 0;
+  border-radius: 9px;
+}
+.dayPicks b {
+  display: block;
+}
+.taskCapture button[aria-pressed='true'],
+.taskCapture .inputBar button:last-child {
+  background: var(--blue);
+  color: var(--bg);
+}
+.taskCapture small,
+.captureFoot,
+.quietText {
+  font-size: 12px;
+  color: var(--sub);
+}
+.taskCapture .inputBar {
+  gap: 4px;
+}
+.taskCapture .inputBar textarea {
+  min-height: 40px;
+  line-height: 20px;
+  resize: vertical;
+  font-size: 14px;
+  min-width: 0;
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 11px;
+}
+.taskCapture .inputBar button {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+}
+.flagTask {
+  color: var(--sub);
+  padding: 6px;
+}
+.flagTask[aria-pressed='true'] svg {
+  fill: var(--blue);
+  color: var(--blue);
+}
+.tile .sectionTitle .link {
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  :root .shell .bento .tile.quiet {
+    min-height: 0;
+    padding: 10px 14px;
+    grid-column: span 12;
+  }
+  :root .shell .bento .quiet .sectionTitle {
+    margin: 0;
+  }
+  .bento .quiet[data-card='Gym & Fitness'],
+  .bento .quiet[data-card='Top priorities'] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .bento .quiet[data-card='Gym & Fitness'] :is(.metricBody, .sectionTitle > .icon, .quickLogLinks:empty),
+  .bento .quiet[data-card='Top priorities'] .icon {
+    display: none;
+  }
+  .quietText {
+    max-width: 130px;
+    text-align: right;
+  }
+  .bento .tapCard .sectionTitle h3 button svg {
+    display: none;
+  }
+  .bento .tapCard .tapFooter {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .bookInfo {
+    gap: 6px;
+  }
+  .bookInfo b {
+    font-size: 13px;
+  }
+  .cover {
+    width: 25px;
+    height: 35px;
+  }
+  .cover svg {
+    width: 15px;
+  }
+  .tapSurface .metricBody {
+    min-height: 52px;
+  }
+  .bento .compact .tileAction {
+    font-size: 12px;
+  }
+  .tapSurface .metricBody small {
+    font-size: 11px;
+  }
+  .bento .tile:has(.weekStrip) {
+    min-height: 0;
+  }
+  .weekStrip {
+    padding-bottom: 6px;
+  }
+  .weekStrip button {
+    gap: 4px;
+    padding: 6px 0;
+  }
+  .weekFoot {
+    padding-top: 7px;
+  }
+  .nowNext.panel {
+    gap: 6px;
+    padding: 7px;
+  }
+  .nowCurrent,
+  .nowNextLink,
+  .nowTrail {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 359px) {
+  :root .shell .bento .tile.compact {
+    grid-column: span 12;
+  }
+}
+
+/* First sign-in and plan review */
+.plan:has(.easyPlan) > div {
+  max-width: 700px;
+  gap: clamp(16px, 5vh, 50px);
+}
+.easyPlan {
+  min-width: 0;
+}
+.easyPlan h1 {
+  font-size: clamp(36px, 6vw, 57px);
+}
+.plan .easyPlan section {
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 22px;
+}
+.plan .easyPlan label.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.easyPlan .stack {
+  gap: 16px;
+}
+.easyPlan fieldset {
+  min-width: 0;
+}
+.planBasics,
+.goalNumbers,
+.goalRoutine {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 120px;
+}
+.goalNumbers {
+  grid-template-columns: 1fr 1fr 1.45fr;
+}
+.plan .easyPlan button {
+  margin: 0;
+  white-space: normal;
+  height: auto;
+}
+.easyPlan summary {
+  color: var(--blue);
+}
+.easyPlan small {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.plan .goalPad {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 12px;
+  background: var(--bg);
+}
+.plan .goalPad:focus-within {
+  border-color: var(--blue);
+}
+.plan .goalPad textarea {
+  padding: 4px;
+  border: 0;
+  background: none;
+  resize: vertical;
+  font-size: 17px;
+  line-height: 1.5;
+  box-shadow: none;
+  outline: none;
+}
+.dictate,
+.exampleGoals {
+  flex-wrap: wrap;
+}
+.dictate select {
+  width: auto;
+  font-size: 13px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  height: auto;
+}
+.dictate button.link,
+.plan .exampleGoals button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+  border-radius: 22px;
+  font-size: 13px;
+}
+.plan .exampleGoals button:hover {
+  background: var(--surface);
+}
+.easyPlan .phase,
+.notionImport .inputBar,
+.changePlan textarea {
+  margin-top: 12px;
+}
+.easyPlan .phase input {
+  margin-bottom: 5px;
+}
+.changePlan .dictate {
+  margin: 8px 0;
+}
+@media (max-width: 540px) {
+  .easyPlan .actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .goalRoutine,
+  .goalNumbers {
+    grid-template-columns: 1fr 1fr;
+  }
+  .goalRoutine label:first-child,
+  .goalNumbers label:last-child {
+    grid-column: span 2;
+  }
+  .plan .planBasics {
+    grid-template-columns: 1fr 94px;
+  }
+  .plan .easyPlan section {
+    border-radius: 16px;
+  }
+  .plan .easyPlan input {
+    min-width: 0;
+  }
+  .notionImport .inputBar {
+    flex-wrap: wrap;
+  }
+}
+
+/* Ink & cobalt */
+.scenes i[data-preview='ink'] {
+  background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #244cff 78%);
+}
+:root[data-theme='ink'] {
+  --bg: #f6f6f6;
+  --card: #fff;
+  --surface: #ededed;
+  --line: #1112;
+  --sub: #595959;
+  --text: #101010;
+  --blue: #234ce0;
+  --purple: var(--blue);
+  --progress: #101010;
+  --success: var(--blue);
+  --soft: #edf1ff;
+  --warm: #fff;
+  --display: 'Inter Variable', sans-serif;
+  --shadow: none;
+  --g: linear-gradient(var(--blue), var(--blue));
+  --ink-on-accent: white;
+}
+:root[data-theme='ink']
+  :is(.birds, .ripple, .skyFlock, .aurora, .hero.axIntro::before, .hero.axIntro::after) {
+  display: none;
+}
+:root[data-theme='ink'] .hero.axIntro {
+  padding: 16px 0 8px;
+  min-height: 0;
+  background: none;
+  border-radius: 0;
+}
+:root[data-theme='ink'] .axIntro h1,
+:root[data-theme='ink'] .plan h1 {
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  font-size: clamp(32px, 4vw, 60px);
+}
+:root[data-theme='ink'] .heroAction {
+  background: white;
+  border: 1px solid var(--line);
+}
+:root[data-theme='ink'] .shell .bento .tile[data-card]:not(:has(.weekStrip)) {
+  color: var(--text);
+  background: white !important;
+  --sub: #595959;
+  --tint: var(--blue) !important;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+:root[data-theme='ink'] .shell .bento .tile .sectionTitle h3 button {
+  font: 600 16px/1.25 var(--display);
+  letter-spacing: -0.025em !important;
+}
+:root[data-theme='ink'] .bento .metricBody strong {
+  font: 600 clamp(22px, 15cqw, 32px)/1.1 var(--display);
+}
+:root[data-theme='ink'] .tileAction,
+:root[data-theme='ink'] .sleepNum button {
+  color: white;
+  background: #111;
+}
+:root[data-theme='ink'] .tileAction:hover {
+  background: var(--blue);
+}
+:root[data-theme='ink'] .glass {
+  filter: grayscale(1);
+}
+:root[data-theme='ink'] .tile .nightBars i {
+  background: var(--surface);
+}
+:root[data-theme='ink'] .tile .nightBars b,
+:root[data-theme='ink'] .weekStrip button[aria-pressed='true'] {
+  background: var(--blue);
+  color: white;
+}
+:root[data-theme='ink'] .weekFoot svg {
+  color: inherit;
+}
+:root[data-theme='ink'] .bento [data-card='Sleep'] .sectionTitle .btn {
+  color: var(--text);
+}
+:root[data-theme='ink'] .yearOverview,
+:root[data-theme='ink'] .trailMap {
+  background: #eee;
+}
+:root[data-theme='ink'] .annualCard {
+  --area: var(--blue) !important;
+}
+:root[data-theme='ink'] .plan .btn.primary {
+  background: var(--blue);
+}
+
+:root[data-theme='ink'] .hero.axIntro::before,
+:root[data-theme='ink'] .hero.axIntro::after {
+  display: none;
+}
+:root[data-theme='ink'] .yearOverview {
+  background-image: none !important;
+}
+:root[data-theme='ink'] .yearOverview .meter div {
+  background: var(--blue) !important;
+}
+.dayPicks button[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--bg);
+}
+
+.bento .tile[data-card='Sleep'] .tileAction {
+  background: #ffffff1c;
+  color: white;
+  border: 1px solid #ffffff42;
+  margin-top: 12px;
+}
+:root[data-theme='ink'] .tile[data-card='Sleep'] .tileAction {
+  background: var(--text);
+}
+.bento .quiet[data-card='Gym & Fitness'] .quickLog {
+  min-width: 0;
+}
+.bento .quiet[data-card='Gym & Fitness'] .quickLog button {
+  max-width: 100%;
+}
+@media (max-width: 680px) {
+  .bento .quiet[data-card='Gym & Fitness'] .quickLog {
+    max-width: 42cqw;
+  }
+  .bento .quiet[data-card='Gym & Fitness'] .quickLog .tileAction {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    height: auto;
+  }
+}

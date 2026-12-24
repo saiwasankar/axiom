@@ -5,6 +5,7 @@ import '@fontsource-variable/google-sans-flex'
 import './redesign.css'
 import './planner.css'
 import './sky.css'
+import './focus.css'
 import Sky from '@/components/Sky'
 export const metadata = {
   title: 'AXIOM',

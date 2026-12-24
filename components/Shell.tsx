@@ -7,6 +7,7 @@ import {
   Dumbbell,
   Salad,
   BookOpen,
+  Library,
   SquareCheckBig,
   Wallet,
   Sparkles,
@@ -36,6 +37,7 @@ const icons = [
   Dumbbell,
   Salad,
   BookOpen,
+  Library,
   SquareCheckBig,
   Wallet,
   Sparkles,
@@ -49,6 +51,7 @@ const principles: Record<Page, string> = {
   Calendar: 'Make time for what matters.',
   'Gym & Fitness': 'Strength builds through repetition.',
   Study: 'Learn by doing.',
+  Books: 'One page at a time.',
   'Diet & Nutrition': 'Look for patterns over time.',
   'Tasks & Habits': 'Start with one repeatable action.',
   Finance: 'Spend with intention.',
@@ -107,8 +110,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <nav>
           {[
             ['Workspace', 0, 3],
-            ['Trackers', 3, 8],
-            ['Insights', 8, 11],
+            ['Trackers', 3, 9],
+            ['Insights', 9, 12],
           ].map(([title, start, end]) => (
             <div key={title}>
               <h5>{title}</h5>
@@ -269,7 +272,8 @@ function Hero() {
         </Icon>
       </div>
       <h1>
-        Good {h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, <span>{prefs.name}</span>
+        {`Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, `}
+        <span>{prefs.name.trim()}</span>
       </h1>
       {!prefs.setup ? (
         <button className="heroAction" onClick={() => show({ view: 'setup' })}>

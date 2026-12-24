@@ -1,4 +1,3 @@
-import { Walkthrough } from './Walkthrough'
 import { useState } from 'react'
 import { cloud } from '@/lib/storage'
 import { Button } from './ui'
@@ -54,17 +53,19 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
         <h2>
           {!cloud ? 'Open your local workspace' : sent ? 'Verify your email' : 'Sign in or create an account'}
         </h2>
-        <label className="field">
-          Email
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            readOnly={sent || busy}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-        </label>
+        {cloud && (
+          <label className="field">
+            Email
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              readOnly={sent || busy}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+        )}
         {sent && (
           <label className="field">
             One-time code
@@ -107,10 +108,7 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
             </Button>
           </div>
         )}
-        {!cloud && (
-          <p>Your workspace stays in this browser. Email verification is only required for cloud accounts.</p>
-        )}
-        <Walkthrough screen="Sign in" />
+        {!cloud && <p>Your workspace stays in this browser.</p>}
         {message && <p role="status">{message}</p>}
       </form>
     </main>

@@ -316,9 +316,6 @@
     & [data-card='Daily progress'] {
       grid-column: span 5;
     }
-    & [data-card='Quick capture'] {
-      grid-column: span 4;
-    }
     & [data-card='Tasks'] {
       grid-row: span 1;
     }
@@ -506,7 +503,6 @@
   .bento .tile {
     --tint: var(--blue) !important;
   }
-  .bento .tile[data-card='Quick capture'],
   .bento .tile[data-card='Journal'] {
     background: var(--warm) !important;
     --tint: #955329 !important;
@@ -1324,43 +1320,6 @@
   --scene-opacity: 0.39;
 }
 
-.walkthrough {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 20px;
-  padding: 12px 16px;
-  margin-bottom: 14px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--card) 94%, var(--blue));
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-.walkthrough > div:first-child {
-  flex: 1 1 235px;
-}
-.walkthrough strong {
-  font-size: 12px;
-  color: var(--blue);
-}
-.walkthrough p {
-  margin: 4px 0 0;
-  font-size: 13px;
-}
-.walkthroughActions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-.accessForm .walkthrough,
-.plan .walkthrough {
-  margin-bottom: 0;
-}
-.plan .walkthrough button {
-  margin: 0;
-}
-
 .calendarYear {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
@@ -1486,36 +1445,6 @@
   margin: 0 calc(-1 * var(--dialog-gutter)) calc(-1 * var(--dialog-gutter));
   background: var(--dialog-surface);
   border-top: 1px solid var(--line);
-}
-.pop .walkthrough {
-  background: color-mix(in srgb, var(--blue) 6%, var(--dialog-surface));
-  border: 0;
-  border-inline-start: 2px solid var(--blue);
-  border-radius: 0 10px 10px 0;
-  padding: 8px 10px 8px 13px;
-  gap: 4px 8px;
-}
-.pop .walkthrough p {
-  font-size: 12px;
-  margin-top: 2px;
-  line-height: 1.45;
-}
-.pop .walkthrough strong {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-.pop .walkthroughScreen {
-  display: none;
-}
-.pop .walkthrough > div:first-child {
-  flex-basis: 170px;
-}
-.pop .walkthroughActions {
-  gap: 2px;
-}
-.pop .walkthroughActions .btn {
-  height: 28px;
-  font-size: 11px;
 }
 @media (max-width: 540px) {
   .pop {

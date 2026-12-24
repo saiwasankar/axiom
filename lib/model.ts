@@ -5,6 +5,8 @@ export const kinds = [
   'workout',
   'body',
   'water',
+  'book',
+  'reading',
   'meal',
   'study',
   'subject',
@@ -27,6 +29,8 @@ export const labels: Record<Kind, string> = {
   workout: 'Workout',
   body: 'Body measurements',
   water: 'Water',
+  book: 'Book',
+  reading: 'Pages read',
   meal: 'Meal',
   study: 'Study session',
   subject: 'Subject',
@@ -45,10 +49,10 @@ export const labels: Record<Kind, string> = {
 export const isFinance = (k: Kind) => ['money', 'budget', 'saving', 'subscription'].includes(k)
 export const cards = [
   'Daily progress',
-  'Quick capture',
-  'Top priorities',
   'Tasks',
+  'Top priorities',
   'Water intake',
+  'Books',
   'Sleep',
   'Gym & Fitness',
   'Habits',
@@ -68,6 +72,8 @@ export const metrics = {
   volume: 'Training volume (kg)',
   study: 'Study minutes',
   water: 'Water (ml)',
+  reading: 'Pages read',
+  books: 'Books finished',
   habit: 'Habit check-ins',
   task: 'Completed tasks',
   academic: 'Academic items done',
@@ -127,6 +133,7 @@ export const entrySchema = z
     parent: z.uuid().optional(),
     related: z.uuid().optional(),
     metric: z.enum(Object.keys(metrics) as Metric[]).optional(),
+    taskPeriod: z.enum(['Today', 'Weekly', 'Monthly', 'Yearly']).optional(),
     priority: z.enum(['High', 'Medium', 'Low']).optional(),
     repeat: z.enum(['Once', 'Daily', 'Weekdays', 'Weekly', 'Monthly']).optional(),
     skip: z.array(day).optional(),
@@ -152,16 +159,32 @@ export const entrySchema = z
   })
   .superRefine((r, c) => {
     if (
-      ['water', 'study', 'sleep', 'money', 'budget', 'saving', 'subscription', 'progress'].includes(r.kind) &&
+      [
+        'water',
+        'reading',
+        'study',
+        'sleep',
+        'money',
+        'budget',
+        'saving',
+        'subscription',
+        'progress',
+      ].includes(r.kind) &&
       !r.amount
     )
       c.addIssue({ code: 'custom', message: 'Enter an amount above zero.' })
+    if (r.kind === 'reading' && (!r.parent || !Number.isInteger(r.amount)))
+      c.addIssue({ code: 'custom', message: 'Choose a book and enter whole pages.' })
     if (r.kind === 'goal' && (!r.metric || !r.target || !r.end))
       c.addIssue({ code: 'custom', message: 'Set a metric, target and deadline.' })
     if (r.end && r.end < r.day)
       c.addIssue({ code: 'custom', message: 'The end date must follow the start date.' })
   })
 export type Entry = z.infer<typeof entrySchema>
+// Retire the separate capture card without invalidating saved layouts or backups.
+const layout = z
+  .array(z.enum([...cards, 'Quick capture'] as const))
+  .transform((items) => items.filter((item): item is CardName => item !== 'Quick capture'))
 export const prefsSchema = z.object({
   name: z.string().trim().min(1).max(60),
   zone: str.refine((x) => {
@@ -173,15 +196,13 @@ export const prefsSchema = z.object({
     }
   }),
   setup: z.boolean(),
-  hidden: z.array(z.enum(cards)),
-  order: z.array(z.enum(cards)).transform((order) => {
-    if (order.includes('Quick capture')) return order
-    if (
-      order.join('|') ===
-      'Daily progress|Top priorities|AI insights|Gym & Fitness|Water intake|Nutrition|Study|Tasks|Habits|Schedule|Yearly goals|Sleep|Journal|Finance'
-    )
-      return [...cards]
-    return [...order.slice(0, 1), 'Quick capture' as const, ...order.slice(1)]
+  currentBook: z.uuid().optional(),
+  hidden: layout,
+  order: layout.transform((order) => {
+    if (order.includes('Books')) return order
+    const next = [...order]
+    next.splice(next.indexOf('Water intake') + 1, 0, 'Books')
+    return next
   }),
   rest: z.array(num.int().max(6)),
   holidays: z.array(day),

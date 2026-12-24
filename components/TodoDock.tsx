@@ -1,4 +1,3 @@
-import { Walkthrough } from './Walkthrough'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useState } from 'react'
 import { MessageSquare, X } from 'lucide-react'
@@ -41,7 +40,6 @@ export default function TodoDock() {
               </Button>
             </Dialog.Close>
           </div>
-          <Walkthrough screen="To-do chat" />
           <div className="dock">
             <div className="log" aria-live="polite">
               {log.join('\n')}

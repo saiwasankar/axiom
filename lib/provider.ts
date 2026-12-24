@@ -2,11 +2,11 @@ import { cloud } from './storage'
 import { answerSchema } from './assistant'
 import { planRequest, planResponse } from './year-plan'
 import type { z } from 'zod'
-async function request(body: unknown, query = '') {
+async function request(body: unknown, path = '/api/assistant') {
   if (!cloud) throw Error('Cloud assistant unavailable.')
   const token = (await cloud.auth.getSession()).data.session?.access_token
   if (!token) throw Error('Sign in to use the assistant.')
-  const response = await fetch('/api/assistant' + query, {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
     body: JSON.stringify(body),
@@ -19,5 +19,9 @@ export async function requestAssistant(message: string, day: string, summary: st
   return answerSchema.parse(await request({ message, day, summary: summary.slice(0, 8000) }))
 }
 export async function requestPlan(body: z.infer<typeof planRequest>) {
-  return planResponse.parse(await request(planRequest.parse(body), '?mode=plan')).goals
+  return planResponse.parse(await request(planRequest.parse(body), '/api/assistant?mode=plan')).goals
+}
+
+export async function readNotion(page: string): Promise<string> {
+  return (await request({ page }, '/api/notion')).markdown
 }

@@ -68,6 +68,7 @@ export default function Modals() {
               ['water', Droplets],
               ['meal', Salad],
               ['study', BookOpen],
+              ['book', BookOpen],
               ['event', CalendarDays],
               ['goal', Target],
               ['sleep', Moon],
@@ -76,7 +77,7 @@ export default function Modals() {
               ['academic', BookOpen],
             ] as const
           ).map(([k, I]) => (
-            <button key={k} onClick={() => edit(k)}>
+            <button key={k} onClick={() => (k === 'goal' ? show({ view: 'setup' }) : edit(k))}>
               <I />
               {labels[k]}
             </button>
@@ -96,6 +97,7 @@ export default function Modals() {
       : rows.filter(
           (r) =>
             r.kind !== 'check' &&
+            r.kind !== 'reading' &&
             [
               r.title,
               r.note,
@@ -274,7 +276,10 @@ function GoalDetail({ g }: { g: Entry }) {
             className="row"
             key={r.id}
             onClick={() =>
-              show({ view: 'edit', item: r.kind === 'check' ? rows.find((x) => x.id === r.parent) : r })
+              show({
+                view: 'edit',
+                item: r.kind === 'check' || r.kind === 'reading' ? rows.find((x) => x.id === r.parent) : r,
+              })
             }
           >
             {fmt(r.day)} · {r.title} · {pretty(stats.value(r))}

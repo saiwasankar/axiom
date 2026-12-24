@@ -12,8 +12,9 @@ export const percent = (n?: number) => (n == null ? '—' : n + '%')
 export const volume = (r: Entry) => r.exercises?.reduce((n, x) => n + x.sets * x.reps * x.weight, 0) || 0
 export const kind = (rows: Entry[], k: Kind) => rows.filter((r) => r.kind === k)
 export const activity = (r: Entry) =>
-  ['study', 'water', 'workout', 'meal', 'sleep', 'journal', 'body', 'progress', 'check'].includes(r.kind) &&
-  !r.step
+  ['study', 'reading', 'water', 'workout', 'meal', 'sleep', 'journal', 'body', 'progress', 'check'].includes(
+    r.kind,
+  ) && !r.step
 export function occurs(r: Entry, d: string) {
   if (d < r.day || (r.end && d > r.end) || r.skip?.includes(d)) return false
   const weekDay = asDate(d).getUTCDay()
@@ -51,11 +52,11 @@ export function completed(rows: Entry[], r: Entry, step?: string) {
 }
 export function score(rows: Entry[], prefs: Prefs, range: Range) {
   const scheduled = occurrences(
-    rows.filter((r) => ['task', 'habit'].includes(r.kind)),
+    rows.filter((r) => ['task', 'habit'].includes(r.kind) || (r.kind === 'event' && r.category === 'Task')),
     range,
   )
   const breakdown = (k: Kind) => {
-    const due = kind(scheduled, k)
+    const due = scheduled.filter((r) => r.kind === k || (k === 'task' && r.kind === 'event'))
     return { count: due.length, done: due.filter((r) => completed(rows, r)).length }
   }
   const tasks = breakdown('task'),
@@ -93,6 +94,22 @@ export function streak(rows: Entry[], today: string) {
   return { current: dates.length && diff(dates.at(-1)!, today) <= 1 ? current : 0, best }
 }
 export function contributions(g: Entry, rows: Entry[], range: Range) {
+  if (g.metric === 'books') {
+    // Attribute each finish to the page that crossed the total. Undoing that page reopens the book.
+    const remaining = new Map(
+      kind(rows, 'book')
+        .filter((b) => b.target)
+        .map((b) => [b.id, b.target! - (b.amount || 0)]),
+    )
+    return kind(rows, 'reading')
+      .sort((a, b) => a.day.localeCompare(b.day) || a.created.localeCompare(b.created))
+      .filter((r) => {
+        const left = remaining.get(r.parent!)
+        if (!left || left < 0) return false
+        remaining.set(r.parent!, left - r.amount!)
+        return left <= r.amount! && between(r.day, range) && between(r.day, [g.day, g.end!])
+      })
+  }
   const goals = kind(rows, 'goal')
   const ids = new Set([g.id])
   for (let i = 0; i < 6; i++)
@@ -140,7 +157,7 @@ export function goalStats(g: Entry, rows: Entry[], prefs: Prefs, at: string, see
   const value = (r: Entry) =>
     g.metric === 'volume'
       ? volume(r)
-      : ['study', 'water', 'sleep', 'manual'].includes(g.metric!)
+      : ['study', 'reading', 'water', 'sleep', 'manual'].includes(g.metric!)
         ? r.amount || 0
         : 1
   let done = sum(doneRows, value)

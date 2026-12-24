@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { GripVertical, Check } from 'lucide-react'
 import { Head, Panel, Empty, Add, useApp } from './ui'
+import { TaskCapture } from './TaskCapture'
 import Scheduled from './Scheduled'
 import { TaskRow } from './Dashboard'
 import { Entry, labels } from '@/lib/model'
@@ -8,7 +9,7 @@ import { kind, occurrences, streak, completed } from '@/lib/engine'
 import { fmt } from '@/lib/dates'
 
 export default function Tasks() {
-  const { rows, range, today, save, selected, period } = useApp()
+  const { rows, range, today, save, selected, period, day } = useApp()
   const [drag, setDrag] = useState('')
   const scheduled = occurrences(
     rows.filter((r) => ['task', 'habit'].includes(r.kind)),
@@ -38,6 +39,9 @@ export default function Tasks() {
         <Add k="habit" text="Habit" />
       </Head>
       <div className="stack">
+        <Panel title="Plan daily tasks">
+          <TaskCapture key={period + day} expanded />
+        </Panel>
         <Scheduled category="Task" />
         <div className="two">
           {(['task', 'habit'] as const).map((k) => (
@@ -66,7 +70,7 @@ export default function Tasks() {
                         r.priority,
                         r.category,
                         r.tags,
-                        r.repeat,
+                        r.taskPeriod && r.taskPeriod !== 'Today' ? r.taskPeriod + ' plan' : r.repeat,
                         k === 'habit'
                           ? streak(
                               rows.filter((x) => x.parent === r.id),

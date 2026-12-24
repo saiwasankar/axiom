@@ -1,4 +1,6 @@
-import { Trash2 as Bin } from 'lucide-react'
+import { ReadingTile } from './Books'
+import { TaskCapture } from './TaskCapture'
+import { Settings2, Undo2, Trash2 as Bin } from 'lucide-react'
 import { type CSSProperties, useId, useState } from 'react'
 import {
   Activity,
@@ -121,7 +123,7 @@ export function Glass({ value, target }: { value: number; target?: number }) {
   )
 }
 export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean }) {
-  const { rows, toggle, show, remove } = useApp()
+  const { rows, toggle, show, remove, save } = useApp()
   const done = !!completed(rows, r)
   return (
     <div className={'todo ' + (done ? 'done' : '')}>
@@ -133,14 +135,34 @@ export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean 
         {done && <Check size={14} />}
       </button>
       <button onClick={() => show({ view: 'edit', item: rows.find((x) => x.id === r.id) })}>{r.title}</button>
-      {r.priority === 'High' && <Flag size={14} color="#fea590" />}
+      {r.kind === 'task' && (
+        <button
+          className="flagTask"
+          aria-pressed={r.priority === 'High'}
+          aria-label={'Pin ' + r.title}
+          onClick={() => {
+            const original = rows.find((x) => x.id === r.id)
+            if (original) save({ ...original, priority: r.priority === 'High' ? 'Medium' : 'High' })
+          }}
+        >
+          <Flag size={14} />
+        </button>
+      )}
       {showDate && <small>{fmt(r.day)}</small>}
       <button
         aria-label={'Delete ' + r.title}
         style={{ marginLeft: 'auto', flex: 'none' }}
         onClick={() => {
           const original = rows.find((x) => x.id === r.id)
-          if (original && confirm('Delete this? You can restore it in Settings.')) remove(original)
+          if (
+            original &&
+            confirm(
+              original.repeat && original.repeat !== 'Once'
+                ? 'Delete this whole series and its checkoffs?'
+                : 'Delete this? You can restore it in Settings.',
+            )
+          )
+            remove(original)
         }}
       >
         <Bin size={15} />
@@ -162,54 +184,146 @@ const config: Record<CardName, [typeof Activity, Page, string, Kind?]> = {
   'Yearly goals': [Target, 'Goals', '#83b7ff', 'goal'],
   Sleep: [Moon, 'Sleep', '#ac9ffe', 'sleep'],
   Journal: [NotebookPen, 'Journal', '#ffbf8e', 'journal'],
-  'Quick capture': [NotebookPen, 'Tasks & Habits', '#9abfff'],
+  Books: [BookOpen, 'Books', '#bbaaff'],
   Finance: [LockKeyhole, 'Finance', '#92a1be'],
 }
 
-function Capture({ journal = false }: { journal?: boolean }) {
+function JournalCapture() {
   const { day, time, save, message } = useApp()
   const [value, set] = useState('')
-  const lines = value
-    .split('\n')
-    .map((x) => x.trim())
-    .filter(Boolean)
   return (
     <form
       className="capture"
       onClick={(e) => e.stopPropagation()}
       onSubmit={(e) => {
         e.preventDefault()
-        if (!lines.length) return
-        if (journal) save(make('journal', day, { note: value, title: lines[0].slice(0, 54), time }))
-        else
-          save(
-            ...lines.map((title) => make('task', day, { title, time, priority: 'Medium', repeat: 'Once' })),
-          )
+        if (!value.trim()) return
+        save(make('journal', day, { note: value, title: value.trim().split('\n')[0].slice(0, 54), time }))
         set('')
-        message(
-          journal ? 'Reflection saved' : 'Added ' + lines.length + (lines.length === 1 ? ' task' : ' tasks'),
-        )
+        message('Reflection saved')
       }}
     >
       <textarea
         maxLength={1000}
-        aria-label={journal ? 'Daily reflection' : 'Quick capture'}
+        aria-label="Daily reflection"
         value={value}
         onChange={(e) => set(e.target.value)}
-        placeholder={journal ? 'What made today worth remembering?' : 'What’s on your mind?'}
+        placeholder="What made today worth remembering?"
       />
       <div>
-        <small>{journal ? 'One line a day' : 'One task per line'}</small>
-        <button disabled={!lines.length}>
-          {journal ? 'Save note' : 'Add tasks'} <ArrowRight size={14} />
+        <small>One line a day</small>
+        <button disabled={!value.trim()}>
+          Save note <ArrowRight size={14} />
         </button>
       </div>
     </form>
   )
 }
+
+function WaterTile() {
+  const { selected, day, time, prefs, save, remove, message, go, update } = useApp()
+  const [open, expand] = useState(false)
+  const logs = kind(selected, 'water').sort((a, b) => b.created.localeCompare(a.created))
+  const total = sum(logs)
+  const target = prefs.water
+  const met = target && total >= target
+  function log() {
+    save(make('water', day, { amount: 250, time }))
+    message('Added 250 ml')
+  }
+  return (
+    <section
+      data-card="Water intake"
+      className={'panel tile compact tapCard waterCard' + (met ? ' goalMet' : '')}
+    >
+      <div className="sectionTitle">
+        <h3>
+          <button onClick={log}>
+            <Droplets />
+            Water intake
+          </button>
+        </h3>
+        <button
+          className="tapOption"
+          aria-label="Water settings"
+          aria-expanded={open}
+          onClick={() => expand(!open)}
+        >
+          <Settings2 size={17} />
+        </button>
+      </div>
+      {open ? (
+        <form
+          className="waterSettings"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const amount = Number(new FormData(e.currentTarget).get('target'))
+            update({ water: amount || undefined })
+            expand(false)
+          }}
+        >
+          <label>
+            Daily goal (ml)
+            <input
+              name="target"
+              type="number"
+              min="1"
+              max="10000000000"
+              defaultValue={target}
+              placeholder="No goal"
+            />
+          </label>
+          <button className="tileAction">Save goal</button>
+          <button type="button" className="link" onClick={() => go('Water intake')}>
+            History & custom amounts
+          </button>
+        </form>
+      ) : (
+        <>
+          <button className="tapSurface" aria-label="Log 250 ml of water" onClick={log}>
+            <span className="metricBody">
+              <span>
+                <strong key={total}>{pretty(total)}</strong> ml
+                <small>{target ? 'of ' + pretty(target) + ' ml' : 'No goal set'}</small>
+              </span>
+              <Glass value={total} target={target} />
+            </span>
+            <span className="tileAction">+250 ml</span>
+          </button>
+          <div className="tapFooter">
+            {met ? (
+              <small className="met">
+                <Check size={14} />
+                {total === target ? 'Goal met' : pretty(total - target!) + ' ml over goal'}
+              </small>
+            ) : !target ? (
+              <button className="tapOption" onClick={() => expand(true)}>
+                Set goal
+              </button>
+            ) : (
+              <small>{pretty(target - total)} ml left</small>
+            )}
+            {logs.length > 0 && (
+              <button className="tapOption" aria-label="Undo last water log" onClick={() => remove(logs[0])}>
+                <Undo2 size={14} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 export function Dashboard() {
-  const { prefs, show, period, day } = useApp()
+  const { prefs, show, period, day, rows, range } = useApp()
   if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
+  const tasks = occurrences(
+    rows.filter(
+      (r) => r.kind === 'task' || r.kind === 'habit' || (r.kind === 'event' && r.category === 'Task'),
+    ),
+    range,
+  )
   const visible = prefs.order.filter(
     (card) => !prefs.hidden.includes(card) && (card !== 'Water intake' || period === 'Today'),
   )
@@ -217,9 +331,15 @@ export function Dashboard() {
     <div className="stack">
       <NowNext />
       <div className="bento">
-        {visible.map((c) => (
-          <Tile key={c} name={c} />
-        ))}
+        {visible.map((c) =>
+          c === 'Books' ? (
+            <ReadingTile key={c} />
+          ) : c === 'Water intake' ? (
+            <WaterTile key={c + day} />
+          ) : (
+            <Tile key={c} name={c} tasks={tasks} />
+          ),
+        )}
         {!visible.length && (
           <button className="panel col-span-full" onClick={() => show({ view: 'customize' })}>
             Choose dashboard cards
@@ -229,18 +349,23 @@ export function Dashboard() {
     </div>
   )
 }
-function Tile({ name }: { name: CardName }) {
-  const { go, rows, selected, period, day, range, prefs, today, edit } = useApp()
+function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
+  const { go, rows, selected, period, day, range, prefs, today, edit, show } = useApp()
   const [I, page, color, k] = config[name],
-    compact = ['workout', 'water', 'meal', 'study'].includes(k || '')
+    compact = ['workout', 'meal', 'study'].includes(k || '')
   const single = period === 'Today'
   const list = k ? kind(selected, k) : []
-  const tasks = occurrences(
-    rows.filter((r) => r.kind === 'task' || r.kind === 'habit'),
-    range,
-  )
   const title = name === 'Daily progress' && !single ? 'Period progress' : name
   const focus = day > today ? today : day
+  const dueTasks =
+    name === 'Tasks' || name === 'Top priorities'
+      ? tasks.filter((r) => r.kind !== 'habit').sort((a, b) => a.day.localeCompare(b.day))
+      : []
+  const priorities = dueTasks.filter((r) => r.priority === 'High')
+  const quiet =
+    (name === 'Tasks' && !dueTasks.length) ||
+    (name === 'Top priorities' && !priorities.length) ||
+    (k === 'workout' && !list.length)
   function content() {
     if (name === 'Daily progress') {
       if (single) return <WeekStrip />
@@ -271,12 +396,11 @@ function Tile({ name }: { name: CardName }) {
         </>
       )
     }
-    if (name === 'Quick capture') return <Capture key={day} />
     if (name === 'Journal')
       return (
         <>
           {list.length > 0 && <p className="truncate">{list[0].note}</p>}
-          <Capture journal key={day} />
+          <JournalCapture key={day} />
         </>
       )
     if (name === 'Sleep') {
@@ -287,7 +411,6 @@ function Tile({ name }: { name: CardName }) {
           <div className="sleepNum">
             {list.length ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) : '—'}{' '}
             <small>{single ? 'h' : 'h / night'}</small>
-            <button onClick={() => edit('sleep')}>+ Log sleep</button>
           </div>
           <div className="nightBars">
             {week.map((d) => {
@@ -302,63 +425,51 @@ function Tile({ name }: { name: CardName }) {
               )
             })}
           </div>
+          <button className="tileAction" onClick={() => edit('sleep')}>
+            <Plus size={15} /> Log sleep
+          </button>
         </>
       )
     }
     if (name === 'AI insights') return <Insight />
-    if (name === 'Top priorities') {
-      const due = tasks.filter((r) => r.kind === 'task' && r.priority === 'High')
-      return due.length ? (
-        due.slice(0, 3).map((r) => <TaskRow key={r.id + r.day} r={r} showDate={!single} />)
+    if (name === 'Top priorities')
+      return priorities.length ? (
+        priorities.slice(0, 3).map((r) => <TaskRow key={r.id + r.day} r={r} showDate={!single} />)
       ) : (
-        <div className="priorityLines">
-          {['Add a priority', 'Second priority', 'Third priority'].map((t, i) => (
-            <button key={t} onClick={() => edit('task', { priority: 'High' })}>
-              <i />
-              {i === 0 ? t : <span>{t}</span>}
-            </button>
-          ))}
-        </div>
+        <small className="quietText">Flag a task to pin it here</small>
       )
-    }
-    if (compact && k) {
-      const water = k === 'water',
-        meal = k === 'meal',
+    if (name === 'Tasks')
+      return (
+        <>
+          {dueTasks.slice(0, 4).map((r) => (
+            <TaskRow key={r.id + r.day} r={r} showDate={!single} />
+          ))}
+          {dueTasks.length > 4 && (
+            <button className="link" onClick={() => go(page)}>
+              View all {dueTasks.length} tasks
+            </button>
+          )}
+          <TaskCapture key={day + period} empty={!dueTasks.length} />
+        </>
+      )
+    if (compact && (k === 'study' || k === 'workout' || k === 'meal')) {
+      const meal = k === 'meal',
         total = sum(list),
         kcals = sum(list, (r) => (r.calories || 0) * (r.servings || 1)),
-        protein = sum(list, (r) => (r.protein || 0) * (r.servings || 1)),
-        count = diff(...range) + 1
-      const value = water
-        ? pretty(total)
-        : meal
-          ? pretty(kcals)
-          : k === 'workout'
-            ? list.length
-            : duration(total)
-      const unit = water
-        ? 'ml'
-        : meal
-          ? 'kcal'
-          : k === 'workout'
-            ? list.length === 1
-              ? 'session'
-              : 'sessions'
-            : ''
-      const caption = water
-        ? prefs.water
-          ? 'of ' + pretty(prefs.water * count) + ' ml'
-          : 'Set a target'
-        : meal
+        protein = sum(list, (r) => (r.protein || 0) * (r.servings || 1))
+      const value = meal ? pretty(kcals) : k === 'workout' ? list.length : duration(total)
+      const unit = meal ? 'kcal' : k === 'workout' ? (list.length === 1 ? 'session' : 'sessions') : ''
+      const caption = meal
+        ? list.length
+          ? pretty(protein) + ' g protein'
+          : 'No meals logged'
+        : k === 'workout'
           ? list.length
-            ? pretty(protein) + ' g protein'
-            : 'No meals logged'
-          : k === 'workout'
-            ? list.length
-              ? duration(total)
-              : 'No workouts yet'
-            : list.length
-              ? new Set(list.map((x) => x.title)).size + ' subjects'
-              : 'No sessions yet'
+            ? duration(total)
+            : 'No workouts yet'
+          : list.length
+            ? new Set(list.map((x) => x.title)).size + ' subjects'
+            : 'No sessions yet'
       return (
         <>
           <div className="metricBody">
@@ -367,9 +478,7 @@ function Tile({ name }: { name: CardName }) {
               <small>{list.length || k !== 'study' ? unit : 'min'}</small>
               <p>{caption}</p>
             </div>
-            {water ? (
-              <Glass value={total} target={(prefs.water || 0) * count} />
-            ) : k === 'study' ? (
+            {k === 'study' ? (
               <span className="metricIcon studyBook" aria-hidden="true">
                 <BookOpen />
                 <svg viewBox="0 0 24 24" className="turningPage">
@@ -380,31 +489,29 @@ function Tile({ name }: { name: CardName }) {
               <I className="metricIcon" />
             )}
           </div>
-          {(k === 'water' || k === 'meal' || k === 'study' || k === 'workout') && (
-            <QuickLog kind={k} title={meal ? 'Log meal' : k === 'study' ? 'Log session' : 'Log workout'} />
-          )}
+          <QuickLog kind={k} title={meal ? 'Log meal' : k === 'study' ? 'Log session' : 'Log workout'} />
         </>
       )
     }
-    if (name === 'Tasks' || name === 'Habits') {
+    if (name === 'Habits') {
       const due = tasks.filter((r) => r.kind === k)
       return due.length ? (
         due.slice(0, 4).map((r) => <TaskRow r={r} key={r.id + r.day} showDate={!single} />)
       ) : (
         <div className="openList">
           <I />
-          <p>{name === 'Tasks' ? 'No tasks due.' : 'No habits scheduled.'}</p>
-          <button onClick={() => edit(name === 'Tasks' ? 'task' : 'habit')}>
-            + Add {name === 'Tasks' ? 'task' : 'habit'}
-          </button>
+          <p>No habits scheduled.</p>
+          <button onClick={() => edit('habit')}>+ Add habit</button>
         </div>
       )
     }
     if (name === 'Schedule') {
       const upcoming = occurrences(
-        rows.filter((r) => ['task', 'event', 'academic', 'habit'].includes(r.kind) && !completed(rows, r)),
+        rows.filter((r) => ['task', 'event', 'academic', 'habit'].includes(r.kind)),
         range,
-      ).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time))
+      )
+        .filter((r) => !completed(rows, r))
+        .sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time))
       return upcoming.length ? (
         upcoming.slice(0, 4).map((r) => (
           <div className="lineRow" key={r.id + r.day}>
@@ -449,10 +556,15 @@ function Tile({ name }: { name: CardName }) {
   return (
     <section
       data-card={name}
-      className={'panel tile ' + (compact ? 'compact ' : '') + (name === 'AI insights' ? 'insight' : '')}
+      className={
+        'panel tile ' +
+        (quiet ? 'quiet ' : '') +
+        (compact ? 'compact ' : '') +
+        (name === 'AI insights' ? 'insight' : '')
+      }
       style={{ '--tint': color } as CSSProperties}
       onClick={(e) => {
-        if (!(e.target as Element).closest('button,a,input')) go(page)
+        if (!(e.target as Element).closest('button,a,input,textarea,select,form,label')) go(page)
       }}
     >
       <div className="sectionTitle">
@@ -462,8 +574,16 @@ function Tile({ name }: { name: CardName }) {
             {title}
           </button>
         </h3>
-        {k && !compact ? (
-          <Add k={k} fields={name === 'Top priorities' ? { priority: 'High' } : undefined} />
+        {name === 'Yearly goals' ? (
+          <Icon label="Add goal" onClick={() => show({ view: 'setup' })}>
+            <Plus />
+          </Icon>
+        ) : name === 'Tasks' ? (
+          <button className="link" onClick={() => go(page)}>
+            Plan tasks <ArrowUpRight size={14} />
+          </button>
+        ) : k && !compact && !['Top priorities', 'Sleep', 'Journal'].includes(name) ? (
+          <Add k={k} />
         ) : (
           <Icon label={'Open ' + page} onClick={() => go(page)}>
             <ArrowUpRight />

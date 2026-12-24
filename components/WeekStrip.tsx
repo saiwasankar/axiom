@@ -1,20 +1,32 @@
 import { Flame } from 'lucide-react'
 import { days, fmt, longDate, span } from '@/lib/dates'
-import { percent, score, streak } from '@/lib/engine'
+import { percent, ratio, score, streak } from '@/lib/engine'
 import { useApp } from './ui'
 
 export function WeekStrip() {
   const { rows, prefs, day, setDay, today } = useApp()
   const dates = days(...span(day, 'Weekly'))
-  const progress = dates.map((d) => score(rows, prefs, [d, d]).value)
+  const progress = dates.map((d) => {
+    const { tasks, habits, targets } = score(rows, prefs, [d, d])
+    const count = tasks.count + habits.count,
+      done = tasks.done + habits.done
+    return {
+      count,
+      done,
+      value: ratio(done, count),
+      targets,
+      label: tasks.count && habits.count ? 'tasks & habits' : habits.count ? 'habits' : 'tasks',
+    }
+  })
   const selected = progress[dates.indexOf(day)]
   const run = streak(rows, day > today ? today : day).current
   return (
     <>
       <div className="weekStrip" role="group" aria-label="Select day of week">
         {dates.map((date, i) => {
-          const value = progress[i]
-          const label = longDate(date) + (value == null ? '' : ' · ' + percent(value) + ' complete')
+          const { value, label: category } = progress[i]
+          const label =
+            longDate(date) + (value == null ? '' : ' · ' + percent(value) + ' of ' + category + ' complete')
           return (
             <button
               key={date}
@@ -40,12 +52,12 @@ export function WeekStrip() {
       </div>
       <div className="weekFoot">
         <span>
-          {selected == null ? (
-            'No progress data'
-          ) : (
+          {selected.count ? (
             <>
-              <b>{percent(selected)}</b> complete
+              <b>{percent(selected.value)}</b> {selected.done}/{selected.count} {selected.label} complete
             </>
+          ) : (
+            'No tasks or habits due'
           )}
         </span>
         <span>
@@ -53,6 +65,11 @@ export function WeekStrip() {
           {run ? run + ' day streak' : 'Start your streak'}
         </span>
       </div>
+      {selected.targets.count > 0 && (
+        <small className="targetCount">
+          {selected.targets.done}/{selected.targets.count} logged water and nutrition targets met
+        </small>
+      )}
     </>
   )
 }

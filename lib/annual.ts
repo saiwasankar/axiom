@@ -12,7 +12,7 @@ export const annualAreas = [
 export type AnnualMetric = (typeof annualAreas)[number]['metric']
 export function annualArea(metric?: Metric): AnnualMetric | undefined {
   if (metric === 'volume') return 'workout'
-  if (metric === 'children') return 'manual'
+  if (metric === 'reading' || metric === 'books' || metric === 'children') return 'manual'
   return annualAreas.find((area) => area.metric === metric)?.metric
 }
 
@@ -60,6 +60,8 @@ export function goalUnits(metric: Metric, amount: number) {
     academic: 'items',
     children: 'milestones',
     manual: 'units',
+    reading: 'pages',
+    books: 'books',
   }
   if (metric === 'study' && amount % 60 === 0) return (amount / 60).toLocaleString('en-IN') + ' h'
   const unit = units[metric] || ''

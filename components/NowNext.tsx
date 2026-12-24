@@ -68,6 +68,7 @@ export function NowNext() {
     go('Calendar')
   }
 
+  if (!focusTask && !current && !next && !(day === today && task)) return null
   return (
     <section className="panel nowNext" aria-label="Now and next">
       <div className="nowCurrent">

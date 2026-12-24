@@ -82,9 +82,13 @@ export function Water() {
           <Panel>
             <div className="stack items-center">
               {period === 'Today' && (
-                <div className="w-full flex justify-center waterHero">
+                <button
+                  aria-label="Log 250 ml of water"
+                  className="w-full flex justify-center waterHero"
+                  onClick={() => save(make('water', day, { amount: 250, time }))}
+                >
                   <Glass value={total} target={target} />
-                </div>
+                </button>
               )}
               {yearly ? (
                 <h2>{loggedDays ? pretty(total / loggedDays) + ' ml per logged day' : 'No water logged'}</h2>

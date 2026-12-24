@@ -1,11 +1,12 @@
+import { WeekDays } from './TaskCapture'
 import { useState } from 'react'
 import { Trash2, Plus, X } from 'lucide-react'
 import { useApp, Pop, Button, Field, Icon } from './ui'
 import { Entry, entrySchema, Exercise, macros, labels, metrics, stages } from '@/lib/model'
-import { kind, volume, pretty } from '@/lib/engine'
+import { kind, volume, pretty, sum } from '@/lib/engine'
 import { estimate, foods } from '@/lib/food'
 import { annualArea } from '@/lib/annual'
-import { span } from '@/lib/dates'
+import { days, span } from '@/lib/dates'
 export const exercises: Record<string, string> = {
   'Bench press': 'Chest',
   'Incline press': 'Chest',
@@ -88,6 +89,8 @@ export function Editor({ item }: { item: Entry }) {
     }
     return draft
   })
+  const weekly = k === 'task' && r.taskPeriod === 'Weekly' && r.repeat === 'Daily' && r.end
+  const week = weekly ? days(...span(weekly, 'Weekly')) : []
   const annual = k === 'goal' && !r.parent && (!r.tags || r.tags === stages[0])
   const [error, setError] = useState(''),
     [query, search] = useState(''),
@@ -146,6 +149,7 @@ export function Editor({ item }: { item: Entry }) {
     patch({ exercises: list.map((e, j) => (j === i ? { ...e, ...x } : e)) })
   }
   function submit() {
+    if (weekly && week.every((d) => r.skip?.includes(d))) return setError('Choose at least one day.')
     if (annual && (r.day.slice(0, 4) !== r.end?.slice(0, 4) || r.day === r.end))
       return setError('Choose an annual goal within a single calendar year, or select a shorter level.')
     if (annual && !annualArea(r.metric))
@@ -159,6 +163,11 @@ export function Editor({ item }: { item: Entry }) {
       const parentGoal = rows.find((g) => g.id === r.parent)
       if (parentGoal && (r.day < parentGoal.day || r.end! > parentGoal.end!))
         return setError('Keep this milestone within the parent goal dates.')
+    }
+    if (k === 'book') {
+      const pages = (r.amount || 0) + sum(rows.filter((x) => x.kind === 'reading' && x.parent === r.id))
+      if (!Number.isInteger(pages) || (r.target != null && (!Number.isInteger(r.target) || r.target < pages)))
+        return setError('Use whole pages. Total pages must cover the pages already read.')
     }
     if (k === 'body' && !r.photo && !r.weight && !r.arm && !r.chest && !r.waist)
       return setError('Add a measurement or photo.')
@@ -187,7 +196,8 @@ export function Editor({ item }: { item: Entry }) {
       .map((t) => ({ ...t, day: r.day, title: r.title }))
 
     if (k === 'study' && r.parent && !subjects.some((s) => s.id === r.parent)) next.parent = undefined
-    if (k === 'workout' && !prefs.splits.includes(next.title))
+    if (k === 'book' && !existing) update({ currentBook: next.id }, [next])
+    else if (k === 'workout' && !prefs.splits.includes(next.title))
       update({ splits: [...prefs.splits, next.title] }, [next])
     else save(next, ...links)
     show(null)
@@ -317,22 +327,56 @@ export function Editor({ item }: { item: Entry }) {
                         ? 'Entry title'
                         : 'Title',
                 true,
-                k === 'workout' ? 'Select or type a split' : '',
+                k === 'workout'
+                  ? 'Select or type a split'
+                  : k === 'book'
+                    ? 'e.g. The Alchemist'
+                    : k === 'goal'
+                      ? 'e.g. Read 500 pages'
+                      : k === 'task'
+                        ? 'e.g. Review chapter 3'
+                        : '',
                 'text',
                 k === 'workout' ? 'splits' : undefined,
               )}
             </div>
           )}
-          {text(
-            'day',
-            ['habit', 'goal', 'subscription'].includes(k) ? 'Start date' : k === 'task' ? 'Due date' : 'Date',
-            true,
-            '',
-            'date',
+          {k === 'book' ? (
+            <>
+              {num('amount', existing ? 'Starting page' : 'Pages already read')}
+              {num('target', 'Total pages (optional)', false, 1)}
+            </>
+          ) : weekly ? (
+            <>
+              <div className="full">
+                <small>Days this week · completed days are locked</small>
+                <WeekDays
+                  week={week}
+                  skip={r.skip || []}
+                  locked={rows.filter((x) => x.kind === 'check' && x.parent === r.id).map((x) => x.day)}
+                  onChange={(skip) => patch({ skip, day: week.find((d) => !skip.includes(d)) || r.day })}
+                />
+              </div>
+              {text('time', 'Time', false, '', 'time')}
+            </>
+          ) : (
+            <>
+              {text(
+                'day',
+                ['habit', 'goal', 'subscription'].includes(k)
+                  ? 'Start date'
+                  : k === 'task'
+                    ? 'Due date'
+                    : 'Date',
+                true,
+                '',
+                'date',
+              )}
+              {['goal', 'saving'].includes(k)
+                ? text('end', 'Deadline', true, '', 'date')
+                : text('time', 'Time', false, '', 'time')}
+            </>
           )}
-          {['goal', 'saving'].includes(k)
-            ? text('end', 'Deadline', true, '', 'date')
-            : text('time', 'Time', false, '', 'time')}
           {annual && !existing && r.day < today && r.end && today <= r.end && (
             <small className="full">
               Earlier entries count toward your goal. Pace tracking starts today.
@@ -481,7 +525,7 @@ export function Editor({ item }: { item: Entry }) {
               {num('amount', 'Duration (minutes)')}
             </>
           )}
-          {['event', 'habit', 'task', 'subscription'].includes(k) && (
+          {!weekly && ['event', 'habit', 'task', 'subscription'].includes(k) && (
             <>
               {options(
                 'repeat',
@@ -637,14 +681,16 @@ export function Editor({ item }: { item: Entry }) {
           {['budget', 'money', 'saving', 'subscription'].includes(k) &&
             num('amount', 'Amount (' + prefs.currency + ')', true, 0.01)}
           {k === 'subscription' && text('tags', 'Category')}
-          <Field label={k === 'journal' ? 'Reflection' : 'Notes'} full>
-            <textarea
-              required={k === 'journal'}
-              value={r.note || ''}
-              maxLength={12000}
-              onChange={(e) => patch({ note: e.target.value })}
-            />
-          </Field>
+          {k !== 'book' && (
+            <Field label={k === 'journal' ? 'Reflection' : 'Notes'} full>
+              <textarea
+                required={k === 'journal'}
+                value={r.note || ''}
+                maxLength={12000}
+                onChange={(e) => patch({ note: e.target.value })}
+              />
+            </Field>
+          )}
         </div>
         {error && (
           <p role="alert" className="error">
