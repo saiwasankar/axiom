@@ -1,6 +1,6 @@
 # AXIOM
 
-A single-person Next.js dashboard for everyday logs, scheduling and long-term goals. The default workspace starts empty. It stores records in IndexedDB in the current browser profile, under the exact origin you use to open the app. No credentials are required for this mode.
+A single-person Next.js dashboard for everyday logs, scheduling and long-term goals. Device mode stores records in this browser. Cloud mode requires a verified email and stores each account’s records in Supabase.
 
 ## Start locally
 
@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev --hostname 127.0.0.1
 ```
 
-Open [AXIOM](http://127.0.0.1:3000). Choose **Set up your space** to change the default name, time zone, annual goal, habits, subjects, optional targets, budget, reminders and layout. All steps can be revisited in Settings. The initial zone is Asia/Kolkata. No diet or hydration targets are set automatically.
+Open [AXIOM](http://127.0.0.1:3000). Enter your email and choose **Continue on this device** for a local workspace. With Supabase configured, enter the one-time code sent to your email. On your first visit, choose **Enter goals** for a table of outcomes, targets, units and deadlines or **AI Canvas** to describe your year. Expand a month to review its milestone, action and dates. **Save plan** adds the goals and recurring tasks together. **Settings → Run setup** adds another plan. In December the default planning year is next year.
 
 - Open the mountain button next to Search to choose Alpine lake, Pacific sunset, Northern lights or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
 - Use **Quick add** to log an activity. High priority tasks appear in Top priorities. Use the dashboard date control to review or backfill a day. Today returns to the current date.
@@ -20,14 +20,14 @@ Open [AXIOM](http://127.0.0.1:3000). Choose **Set up your space** to change the 
 - Use **Calendar** to schedule activities. Drag a recurring event to move one occurrence. Editing its underlying record changes the series. A planned workout or study event can be logged from its tracker.
 - In **Diet & Nutrition**, describe a meal or search the local catalogue. The estimate is a draft. Review foods, portions, macros and time before confirming. Local estimates recognize a limited vocabulary and omit unknown ingredients.
 - Use **Finance** to set a PIN, manage budgets and export CSV. Name a budget Overall or match a transaction category. Subscriptions are forecasts, separate from posted expenses. Set the display currency before logging transactions. Changing it does not convert existing amounts.
-- **Settings** exports a full JSON backup and restores validated backups after confirmation. Deleted records can be restored in groups. A backup contains financial data, deleted records and photos. Keep it private. Clearing site data removes the local workspace. A different hostname, port, browser or device has a separate local workspace.
+- **Settings** exports a full JSON backup and restores validated backups after confirmation. Deleted records can be restored in groups. A backup contains financial data, deleted records and photos. Keep it private.
 
 ## Authenticated Supabase mode
 
-1. Create a dedicated Supabase project with email/password authentication. In its SQL editor apply [001_workspace.sql](supabase/migrations/001_workspace.sql), then [002_photos.sql](supabase/migrations/002_photos.sql), once each. The second migration requires Supabase Storage.
+1. Create a dedicated Supabase project with email authentication and **Confirm email** enabled. In Authentication → Email Templates, include the numeric code `{{ .Token }}` in **Confirm signup** and **Magic Link**. Configure outbound SMTP for your users. In its SQL editor apply [001_workspace.sql](supabase/migrations/001_workspace.sql), then [002_photos.sql](supabase/migrations/002_photos.sql), once each. The second migration requires Supabase Storage.
 2. Copy [.env.example](.env.example) to `.env.local`. Set both `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the project URL and client publishable or anon key. Never use a service-role key in this project.
 3. Add your local and deployment origins in Auth URL configuration. Restart the application, create your account and complete email verification. For a private trial, close public signups after account creation and restrict deployment access.
-4. Authenticated accounts have separate cloud workspaces. Local records are never automatically uploaded. Export before changing modes, then restore in the intended account if desired.
+4. Authenticated accounts have separate cloud workspaces. Existing device data stays in its original browser. Restore a previously exported JSON backup through Settings to import it.
 
 The tables have owner-scoped row-level security. The save function runs with caller privileges and raises an error on a stale revision. Reload before editing in a second tab. Photos up to 3 MB are stored in the private progress-photos bucket in immutable per-user paths. Edits create database history. Soft deletion, history and superseded photos are retained for recovery. Permanent removal requires purging historical rows and media in the project. The finance PIN locks the interface. It does not encrypt data or replace account security. Device mode is for a trusted browser profile.
 
@@ -35,7 +35,9 @@ The tables have owner-scoped row-level security. The save function runs with cal
 
 Cloud AI requires authenticated Supabase mode and a server-only `AI_API_KEY`. Set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
 
-Local mode parses basic water, study, workout and known food entries, generates a weekday study draft and summarizes logged data. The cloud toggle is off initially. Online requests send the typed message, selected progress totals and relevant task, habit and goal titles to the configured provider. The dashboard insight action sends totals only. No financial records, journal text or photos are included automatically. Avoid typing sensitive information into prompts. Proposals open editable forms and require manual save. The server route cannot write to the workspace.
+With **Distribute evenly**, the manual table creates a local draft without calling AI. **Draft with AI** sends the supplied goals or summary to the configured provider and returns a reviewable schedule.
+
+Local mode parses basic water, study, workout and known food entries, generates a weekday study draft and summarizes logged data. The assistant chat cloud toggle is off initially. Online requests send the typed message, selected progress totals and relevant task, habit and goal titles to the configured provider. The dashboard insight action sends totals only. No financial records, journal text or photos are included automatically. Avoid typing sensitive information into prompts. Proposals open editable forms and require manual save. The server route cannot write to the workspace.
 
 The food catalogue uses rounded estimates and simple portion models based on [USDA FoodData Central](https://fdc.nal.usda.gov/) and [Amul High Protein Paneer](https://shop.amul.com/en/product/amul-high-protein-paneer-400-g-or-pack-of-24). The paneer example uses the high-protein product with carbohydrate estimated by energy difference. A roti is modeled as 30 g of whole wheat flour without oil. Use packaging or your own recipe when available. Model estimates are marked unverified.
 
@@ -53,14 +55,15 @@ The food catalogue uses rounded estimates and simple portion models based on [US
 pnpm check
 pnpm test
 pnpm build
-pnpm start --hostname 127.0.0.1
+# Isolated browser tests use a local server with mocked Supabase requests
+NEXT_PUBLIC_SUPABASE_URL=https://axiom-test.invalid NEXT_PUBLIC_SUPABASE_ANON_KEY=mock-test-key pnpm dev --hostname 127.0.0.1
 # In a second terminal with Google Chrome installed
 pnpm e2e
 ```
 
-The unit suite uses PGlite, an embedded PostgreSQL engine, with test auth and storage schemas and two simulated users. It checks the actual migrations, owner isolation, anonymous denial, revision conflicts, photo paths, calculation rules and assistant request validation. Browser tests use isolated Chrome profiles against an empty device-mode server at 127.0.0.1 on port 3000, configurable via TEST_URL. Do not aim tests at an account with personal data.
+The unit suite uses PGlite, an embedded PostgreSQL engine, with test auth and storage schemas and two simulated users. It checks the actual migrations, owner isolation, anonymous denial, revision conflicts, photo paths, calculation rules and assistant request validation. Browser tests use isolated Chrome profiles against a test server at 127.0.0.1 on port 3000, configurable via TEST_URL. Do not aim tests at an account with personal data.
 
-For Vercel, import this directory as a Next.js project. Use Node.js 24, the checked-in pnpm lockfile, the default install command and `pnpm build`. Set environment variables in the intended deployment environments, apply the migrations, configure Auth redirect URLs and redeploy after changing public values. Without Supabase configuration each visitor gets a separate local profile. This release does not sync offline edits into the cloud.
+For Vercel, import this directory as a Next.js project. Use Node.js 24, the checked-in pnpm lockfile, the default install command and `pnpm build`. Set environment variables in the intended deployment environments, apply the migrations, configure Auth redirect URLs and redeploy after changing public values. Supabase configuration is required for cloud sign-in. This release does not sync offline edits into the cloud.
 
 Production includes an install manifest, icons and an artwork-only service worker. Use the browser installation menu over HTTPS or localhost. Network access is needed to load the app. Browser reminders run while the app is open with notification permission. Focus and rest timers retain their state in the current tab.
 

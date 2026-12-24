@@ -14,3 +14,22 @@
 .plan button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, #0003); margin: 4px 8px 0 0; }
 .plan button[aria-pressed='true'] { background: #1d4554; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .birds, .ripple { display: none; } }
+.planHead {display:flex;align-items:center;justify-content:space-between}
+.planHead strong {letter-spacing:.16em;color:var(--blue)}
+.plan h1 {font:400 clamp(42px,5vw,64px)/1 var(--display)}
+.plan .goalInputs {display:grid;grid-template-columns:2fr .8fr 1fr 1.25fr auto;gap:12px;align-items:end}
+.plan .goalInputs .icon {margin:0 0 4px}
+.plan .tabs button {border:none;margin:0}
+.plan .field {align-items:stretch;margin:0}
+.plan .phase {border-top:1px solid var(--line);padding-top:12px;overflow-wrap:anywhere}
+.plan summary {cursor:pointer;font-size:14px;font-weight:550}
+.plan .phase p {margin:8px 0}
+.canvasMessage {padding:14px;background:var(--surface);border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.plan .months {align-items:stretch}
+.plan .months p {margin-top:8px;font-size:14px}
+@media(max-width:760px){
+ .plan .goalInputs {grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding-bottom:10px}
+ .plan .goalInputs .icon {justify-self:end;grid-column:2}
+ .plan>div, .plan section {min-width:0}
+ .plan .tabs button {padding:8px}
+}

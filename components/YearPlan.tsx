@@ -1,113 +1,363 @@
 'use client'
 import { useState } from 'react'
-import { useApp } from '@/components/ui'
-import { make, type Entry } from '@/lib/model'
-import { completed } from '@/lib/engine'
+import { Plus, Trash2, Sparkles, ArrowRight } from 'lucide-react'
+import { Button, Icon, Field, useApp } from './ui'
+import { completed, occurs } from '@/lib/engine'
+import { fmt } from '@/lib/dates'
+import { requestPlan } from '@/lib/provider'
+import { cloud } from '@/lib/storage'
+import { evenPlan, objective, planEntries, schedule, type Draft, type Objective } from '@/lib/year-plan'
 
-const choices = {
-  field: ['AI / ML', 'Web development'],
-  time: ['1 hour', '2–3 hours', '4+ hours'],
-  exercise: ['Gym', 'Walk or sport', 'Not now'],
-}
-const labels = { field: 'Which field do you like?', time: 'Free time on a college day?', exercise: 'How do you stay fit?' }
-const career = {
-  'AI / ML': ['Learn Python basics', 'Practise NumPy and pandas', 'Build one small ML project', 'Improve the ML project and put it on GitHub', 'List your skills and projects on LinkedIn', 'Learn deep learning basics', 'Build a second project with a demo', 'Build a small AI app', 'Practise mock interviews', 'Apply for off-campus roles', 'Explain your projects out loud', 'Plan your final semester'],
-  'Web development': ['Revise HTML, CSS and JavaScript', 'Learn React', 'Build one full website', 'Add login and put it online', 'List your skills and projects on LinkedIn', 'Learn databases and APIs', 'Build a second project with a demo', 'Make your apps faster on mobile', 'Practise mock interviews', 'Apply for off-campus roles', 'Explain your projects out loud', 'Plan your final semester'],
-}
-const life = ['Make a 1-page resume', 'Ask a senior how they got an internship', 'Send 10 internship applications', 'Send 10 more internship applications', 'Collect notes and past papers before exams', 'Do an internship or a personal project', 'Update your resume', 'Prepare aptitude questions for placements', 'Check attendance and pending assignments', 'Follow up on applications', 'Collect notes and past papers before exams', 'Review the year and set new goals']
-const names = 'January February March April May June July August September October November December'.split(' ')
+const emptyGoal = (year: number): Objective => ({ title: '', target: 1, unit: '', end: year + '-12-31' })
 
 export default function YearPlan() {
-  const { rows, prefs, today, toggle, remove, update, modal, show } = useApp()
-  const plan = rows.filter((r) => r.kind === 'task' && r.tags === 'Year plan').sort((a, b) => a.day.localeCompare(b.day))
-  const routine = rows.filter((r) => r.kind === 'habit' && r.tags === 'Daily routine')
-  const [open, setOpen] = useState(!plan.length),
-    [redo, setRedo] = useState(false),
-    [name, setName] = useState(prefs.name),
-    [pick, setPick] = useState({ field: 'AI / ML', time: '2–3 hours', exercise: 'Gym' })
-  const forced = modal?.view === 'setup'
-  const asking = forced || redo || !plan.length
+  const { rows, prefs, today, toggle, update, modal, show, go } = useApp()
+  const [open, setOpen] = useState(false)
+  const tasks = rows
+    .filter((r) => r.tags === 'Year plan' || r.tags === 'Daily routine')
+    .filter((r) => r.kind === 'habit' || r.kind === 'task')
+  const editing = modal?.view === 'setup'
+  if (modal && !editing) return null
+  if (!editing && !open)
+    return (
+      <button className="planTab" onClick={() => (tasks.length ? setOpen(true) : show({ view: 'setup' }))}>
+        My plan
+      </button>
+    )
   function close() {
     setOpen(false)
-    setRedo(false)
-    if (forced) show(null)
+    show(null)
   }
-  function build() {
-    const month = Number(today.slice(5, 7))
-    const year = Number(today.slice(0, 4)) + (month === 12 ? 1 : 0)
-    const dsa = pick.time === '1 hour' ? 10 : pick.time === '2–3 hours' ? 20 : 30
-    const tasks = names.flatMap((_, i) => {
-      if (month !== 12 && i + 1 < month) return []
-      const exam = [4, 5, 11, 12].includes(i + 1)
-      return [career[pick.field as keyof typeof career][i], life[i], `Solve ${exam ? dsa / 2 : dsa} coding problems`].map((title) =>
-        make('task', `${year}-${String(i + 1).padStart(2, '0')}-28`, { title, tags: 'Year plan' }),
-      )
-    })
-    const habits = [
-      'Revise today’s classes (20 min)',
-      'Practise coding (30 min)',
-      pick.exercise === 'Gym' ? 'Gym or rest day' : pick.exercise === 'Walk or sport' ? 'Walk or play (30 min)' : '',
-      'Sleep by 11:30 pm',
-    ]
-      .filter(Boolean)
-      .map((title) => make('habit', today, { title, repeat: 'Daily', tags: 'Daily routine' }))
-    const deleted = new Date().toISOString()
-    update({ name: name.trim() || prefs.name, setup: true }, [...[...plan, ...routine].map((r) => ({ ...r, deleted })), ...tasks, ...habits])
-    setRedo(false)
-    if (forced) show(null)
-  }
-  const item = (r: Entry) => (
-    <div key={r.id} style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
-      <label style={{ flex: 1 }}>
-        <input type="checkbox" checked={!!completed(rows, r)} onChange={() => toggle(r)} />
-        {r.title}
-      </label>
-      <button aria-label={'Delete ' + r.title} onClick={() => remove(r)}>✕</button>
-    </div>
-  )
-  if (modal && !forced) return null
-  if (!open && !forced) return <button className="planTab" onClick={() => setOpen(true)}>My plan</button>
-  const months = [...new Set(plan.map((r) => r.day.slice(0, 7)))]
-  const current = months.find((m) => m >= today.slice(0, 7)) || months.at(-1)
+  const due = tasks.filter((r) => occurs(r, today))
   return (
     <div className="plan" role="dialog" aria-label="My plan">
       <div>
-        <button onClick={close}>{asking ? 'Skip for now' : 'Go to dashboard'}</button>
-        {asking ? (
-          <section>
-            <h2>Set up in 30 seconds</h2>
-            <label>
-              Your name
-              <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-            </label>
-            {(Object.keys(choices) as (keyof typeof choices)[]).map((k) => (
-              <div key={k}>
-                <p>{labels[k]}</p>
-                {choices[k].map((o) => (
-                  <button key={o} aria-pressed={pick[k] === o} onClick={() => setPick({ ...pick, [k]: o })}>{o}</button>
-                ))}
-              </div>
-            ))}
-            <p><button aria-pressed="true" onClick={build}>Make my plan</button></p>
-          </section>
+        <div className="planHead">
+          <strong>AXIOM</strong>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              if (!prefs.setup) update({ setup: true })
+              close()
+            }}
+          >
+            {prefs.setup ? 'Go to dashboard' : 'Skip for now'}
+          </Button>
+        </div>
+        {editing ? (
+          <Planner close={close} />
         ) : (
           <>
-            <section>
+            <section className="stack">
               <h2>Today</h2>
-              {routine.map((r) => item({ ...r, day: today }))}
-              <p><button onClick={() => setRedo(true)}>Make a new plan</button></p>
+              {!due.length && <p>No actions scheduled today.</p>}
+              {due.map((r) => {
+                const item = { ...r, day: today }
+                return (
+                  <label key={r.id}>
+                    <input type="checkbox" checked={!!completed(rows, item)} onChange={() => toggle(item)} />
+                    {item.title}
+                  </label>
+                )
+              })}
+              <div className="actions">
+                <Button onClick={() => show({ view: 'setup' })}>Plan more goals</Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    close()
+                    go('Goals')
+                  }}
+                >
+                  View goals
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    close()
+                    go('Tasks & Habits')
+                  }}
+                >
+                  Manage tasks
+                </Button>
+              </div>
             </section>
             <div className="months">
-              {months.map((m) => (
-                <section key={m}>
-                  <h3>{names[Number(m.slice(5)) - 1]} {m.slice(0, 4)}{m === current ? ' (now)' : ''}</h3>
-                  {plan.filter((r) => r.day.startsWith(m)).map(item)}
-                </section>
-              ))}
+              {Array.from(new Set(tasks.filter((t) => t.kind === 'task').map((t) => t.day.slice(0, 7))))
+                .sort()
+                .map((key) => (
+                  <section key={key}>
+                    <h3>{fmt(key + '-01', { month: 'long', year: 'numeric' })}</h3>
+                    {tasks
+                      .filter((r) => r.kind === 'task' && r.day.startsWith(key))
+                      .map((r) => (
+                        <p key={r.id}>{r.title}</p>
+                      ))}
+                  </section>
+                ))}
             </div>
           </>
         )}
       </div>
     </div>
+  )
+}
+
+function Planner({ close }: { close: () => void }) {
+  const { today, prefs, rows, update, setDay, setPeriod, go } = useApp()
+  const current = Number(today.slice(0, 4))
+  const initialYear = current + Number(today.slice(5, 7) === '12')
+  const [year, setYear] = useState(initialYear)
+  const start = year === current ? today : year + '-01-01'
+  const end = year + '-12-31'
+  const [name, setName] = useState(prefs.setup ? prefs.name : '')
+  const [canvas, setCanvas] = useState(false)
+  const [goals, setGoals] = useState([emptyGoal(initialYear)])
+  const [draft, setDraft] = useState<Draft[]>([])
+  const [message, setMessage] = useState('')
+  const [history, setHistory] = useState<string[]>([])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  function clear() {
+    setDraft([])
+    setError('')
+    setHistory([])
+  }
+  function change(index: number, patch: Partial<Objective>) {
+    clear()
+    setGoals(goals.map((g, i) => (i === index ? { ...g, ...patch } : g)))
+  }
+  async function generate(local = false) {
+    setError('')
+    const input = canvas ? draft.map((g) => objective.parse(g)) : goals
+    if (!canvas && goals.some((g) => !objective.safeParse(g).success || g.end < start || g.end > end)) {
+      setError('Give each goal a title, a whole-number target, a unit and a deadline within the plan year.')
+      return
+    }
+    setBusy(true)
+    try {
+      const result = local
+        ? goals.map((g) => evenPlan(g, start))
+        : await requestPlan({
+            start,
+            end,
+            goals: input,
+            message: canvas ? message.trim() : '',
+            history: canvas ? history.slice(-3) : [],
+          })
+      setDraft(result)
+      if (canvas) {
+        setHistory([...history, message.trim()])
+        setMessage('')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  function save() {
+    const titles = new Set(
+      rows
+        .filter((r) => r.kind === 'goal' && !r.parent && r.day <= end && r.end! >= start)
+        .map((r) => r.title.toLowerCase()),
+    )
+    for (const goal of draft) {
+      if (titles.has(goal.title.toLowerCase()))
+        return setError('A goal named “' + goal.title + '” already exists. Choose a distinct name.')
+      titles.add(goal.title.toLowerCase())
+    }
+    update(
+      { name: name.trim(), setup: true },
+      draft.flatMap((g) => planEntries(g, start, prefs)),
+    )
+    close()
+    setPeriod('Today')
+    setDay(start)
+    go('Dashboard')
+  }
+  return (
+    <>
+      <h1>Plan your year</h1>
+      <section className="stack">
+        <div className="fields">
+          <Field label="Display name">
+            <input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label="Plan year">
+            <select
+              disabled={busy}
+              value={year}
+              onChange={(e) => {
+                const next = Number(e.target.value)
+                setYear(next)
+                setGoals(goals.map((g) => ({ ...g, end: next + '-12-31' })))
+                clear()
+              }}
+            >
+              {[current, current + 1].map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        <div className="tabs">
+          {['Enter goals', 'AI Canvas'].map((label, index) => (
+            <button
+              key={label}
+              disabled={busy}
+              aria-pressed={canvas === Boolean(index)}
+              onClick={() => {
+                if (canvas !== Boolean(index)) {
+                  setCanvas(Boolean(index))
+                  clear()
+                }
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {canvas ? (
+          <>
+            {history.map((text, i) => (
+              <p className="canvasMessage" key={i}>
+                {text}
+              </p>
+            ))}
+            <Field
+              label={
+                draft.length ? 'What would you like to change?' : 'What do you want to achieve this year?'
+              }
+            >
+              <textarea
+                rows={5}
+                maxLength={6000}
+                disabled={busy}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="I want to build a portfolio by June, read 12 books and finish my algorithms course. I have limited time during exams."
+              />
+            </Field>
+          </>
+        ) : (
+          <>
+            <fieldset className="stack" disabled={busy}>
+              {goals.map((goal, i) => (
+                <div className="goalInputs" key={i}>
+                  <Field label="Goal">
+                    <input
+                      maxLength={100}
+                      placeholder="Read more"
+                      value={goal.title}
+                      onChange={(e) => change(i, { title: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Target">
+                    <input
+                      type="number"
+                      min="1"
+                      max="1000000"
+                      value={goal.target || ''}
+                      onChange={(e) => change(i, { target: Number(e.target.value) })}
+                    />
+                  </Field>
+                  <Field label="Unit">
+                    <input
+                      maxLength={32}
+                      placeholder="Books"
+                      value={goal.unit}
+                      onChange={(e) => change(i, { unit: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Deadline">
+                    <input
+                      type="date"
+                      min={start}
+                      max={end}
+                      value={goal.end}
+                      onChange={(e) => change(i, { end: e.target.value })}
+                    />
+                  </Field>
+                  <Icon
+                    label={'Remove goal ' + (i + 1)}
+                    disabled={goals.length === 1}
+                    onClick={() => {
+                      clear()
+                      setGoals(goals.filter((_, n) => n !== i))
+                    }}
+                  >
+                    <Trash2 />
+                  </Icon>
+                </div>
+              ))}
+              <button
+                className="link"
+                disabled={goals.length >= 8}
+                onClick={() => {
+                  clear()
+                  setGoals([...goals, emptyGoal(year)])
+                }}
+              >
+                <Plus size={16} /> Add goal
+              </button>
+            </fieldset>
+          </>
+        )}
+        <small>
+          {cloud
+            ? 'AI planning sends your goals and message to the configured provider.'
+            : 'AI planning requires a cloud connection. Enter goals and choose Distribute evenly to make a plan on this device.'}
+        </small>
+        <div className="actions">
+          {cloud && (
+            <Button disabled={busy || (canvas && !message.trim())} onClick={() => generate()}>
+              <Sparkles />
+              {busy ? 'Planning…' : canvas && draft.length ? 'Revise plan' : 'Draft with AI'}
+            </Button>
+          )}
+          {!canvas && (
+            <Button variant={cloud ? 'outline' : 'default'} disabled={busy} onClick={() => generate(true)}>
+              Distribute evenly
+            </Button>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+      </section>
+      {draft.length > 0 && (
+        <>
+          <h2>Review your plan</h2>
+          {draft.map((g, i) => (
+            <section key={i} className="stack">
+              <h2>
+                {g.title} · {g.target} {g.unit}
+              </h2>
+              <p>Due {fmt(g.end, { dateStyle: 'long' })}</p>
+              {schedule(g, start, prefs).map((m) => (
+                <details key={m.from} className="phase">
+                  <summary>
+                    {fmt(m.from, { month: 'long' })} · {m.amount ? m.amount + ' ' + g.unit : 'Preparation'} ·{' '}
+                    {m.milestone}
+                  </summary>
+                  <p>{m.action}</p>
+                  <small>
+                    {m.dates.length ? m.dates.map((d) => fmt(d)).join(' · ') : 'No available days'}
+                  </small>
+                </details>
+              ))}
+            </section>
+          ))}
+          <p>Track results in Goals. Daily actions appear in Tasks and Calendar.</p>
+          {!name.trim() && <p>Enter your display name to save.</p>}
+          <Button disabled={busy || !name.trim() || (canvas && !!message.trim())} onClick={save}>
+            Save plan <ArrowRight />
+          </Button>
+        </>
+      )}
+    </>
   )
 }

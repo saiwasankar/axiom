@@ -1,8 +1,13 @@
 import { test, expect } from '@playwright/test'
 
+import { mockWorkspace, enterCode } from './auth'
 test.beforeEach(async ({ page }, info) => {
-  if (!info.title.startsWith('First launch'))
-    await page.addInitScript(() => localStorage.setItem('axiom.device-access', 'true'))
+  const first = info.title.startsWith('First launch')
+  await mockWorkspace(page, first)
+  if (!first) {
+    await enterCode(page)
+    await expect(page.locator('.hero')).toBeVisible()
+  }
 })
 test('responsive dashboard and persistent quick log', async ({ page }) => {
   page.on('pageerror', (e) => console.error('Page error', e))
@@ -115,17 +120,10 @@ test('onboarding, recurrence, calendar handoff and backup recovery', async ({ pa
   const nav = (name: string) => page.locator('aside').getByText(name, { exact: true }).click()
   const dialog = page.getByRole('dialog')
   await page.goto('/')
-  await btn('Set up your space').click()
-  await dialog.getByLabel('Display name').fill('Test user')
-  await btn('Continue').click()
-  await dialog.getByLabel('Daily habits, comma separated').fill('Read')
-  await dialog.getByLabel('Study subjects, comma separated').fill('OS, DSA')
-  await btn('Continue').click()
-  await dialog.getByLabel('Water (ml)').fill('1000')
-  await btn('Continue').click()
-  await btn('Continue').click()
-  await btn('Finish').click()
-  await expect(page.getByText('Test user').first()).toBeVisible()
+  await btn('Quick add').click()
+  await dialog.getByRole('button', { name: 'Habit', exact: true }).click()
+  await dialog.getByLabel('Title', { exact: true }).fill('Read')
+  await btn('Save habit').click()
   await btn('Complete Read').click()
   await btn('Next day').click()
   await expect(btn('Complete Read')).toBeVisible()
@@ -272,22 +270,16 @@ test('planner themes persist and the week strip navigates real dates', async ({ 
 test('First launch sets up goals and chat updates the saved plan', async ({ page }) => {
   await page.goto('/')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
-  await button('Continue on this device').click()
+  await enterCode(page)
   const setup = page.getByRole('dialog')
   await setup.getByLabel('Display name').fill('Taylor')
-  await button('Continue').click()
-  await setup.getByLabel('Goal for the next month').fill('Read books')
-  await setup.getByLabel('Monthly target amount').fill('3')
-  await setup.getByLabel('First tasks, comma separated').fill('Read chapter one')
-  await button('Continue').click()
-  await setup.getByLabel('Water (ml)').fill('1500')
-  await button('Continue').click()
-  await button('Continue').click()
-  await button('Finish').click()
+  await setup.getByLabel('Plan year').selectOption({ index: 0 })
+  await setup.getByLabel('Goal', { exact: true }).fill('Read books')
+  await setup.getByLabel('Target', { exact: true }).fill('3')
+  await setup.getByLabel('Unit', { exact: true }).fill('books')
+  await button('Distribute evenly').click()
+  await button('Save plan').click()
   await expect(page.getByRole('heading', { name: /Taylor/ })).toBeVisible()
-  await expect(button('Complete Read chapter one')).toBeVisible()
-  await expect(page.getByText('of 1,500 ml')).toBeVisible()
-
   await page.locator('aside').getByText('AI Assistant', { exact: true }).click()
   const chat = page.getByRole('textbox', { name: 'Message to assistant' })
   async function send(value: string) {
@@ -307,9 +299,52 @@ test('First launch sets up goals and chat updates the saved plan', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.locator('aside').getByText('Goals', { exact: true }).click()
   await button('Monthly').click()
-  await expect(page.getByText('Read books', { exact: true })).toBeVisible()
+  await expect(page.getByText('Read books', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Muscle gain', { exact: true })).toHaveCount(1)
   await expect(page.getByText(/0 of 1.5/)).toBeVisible()
   await page.locator('aside').getByText('Tasks & Habits', { exact: true }).click()
   await expect(button('Reopen Pack gym bag')).toBeVisible()
+})
+
+test('First launch verifies code and reviews AI Canvas before saving', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByLabel('Email', { exact: true }).fill('test@example.com')
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await page.getByLabel('One-time code').fill('000000')
+  await page.getByRole('button', { name: 'Verify and continue' }).click()
+  await expect(page.getByText('Invalid code')).toBeVisible()
+  await page.getByLabel('One-time code').fill('123456')
+  await page.getByRole('button', { name: 'Verify and continue' }).click()
+  await page.getByLabel('Display name').fill('Taylor')
+  await page.getByRole('button', { name: 'AI Canvas' }).click()
+  await page.route('**/api/assistant?mode=plan', (route) => {
+    const { start, end } = route.request().postDataJSON()
+    return route.fulfill({
+      json: {
+        goals: [
+          {
+            title: 'Learn piano',
+            unit: 'songs',
+            target: 12,
+            end,
+            months: Array.from({ length: 13 - Number(start.slice(5, 7)) }, () => ({
+              milestone: 'Practice a song',
+              action: 'Practice scales',
+              weight: 1,
+              daysPerWeek: 4,
+            })),
+          },
+        ],
+      },
+    })
+  })
+  await page.getByLabel('What do you want to achieve this year?').fill('I want to learn twelve piano songs.')
+  await page.getByRole('button', { name: 'Draft with AI' }).click()
+  await expect(page.getByText(/Learn piano · 12/)).toBeVisible()
+  await page.locator('.phase summary').first().click()
+  await expect(page.getByText('Practice scales').first()).toBeVisible()
+  expect(await page.locator('.plan').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.getByRole('button', { name: 'Save plan' }).click()
+  await expect(page.getByRole('button', { name: 'Complete Practice scales' })).toBeVisible()
 })

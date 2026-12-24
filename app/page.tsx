@@ -9,15 +9,15 @@ import { isFinance, empty, make, dataSchema, periods, type Period, type Entry, t
 import { completed, occurs } from '@/lib/engine'
 import { cloud, misconfigured, readData, writeData } from '@/lib/storage'
 import dynamic from 'next/dynamic'
+import EmailLogin from '@/components/EmailLogin'
 const loading = () => <p className="empty">Loading…</p>
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
 const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
 const YearPlan = dynamic(() => import('@/components/YearPlan'))
-const hash = async (text: string) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (b) => b.toString(16)).join('-')
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
+const localSessionKey = 'axiom.local-session'
 export default function App() {
   const [user, setUser] = useState<string | null>(null),
     [error, setError] = useState('')
@@ -29,116 +29,30 @@ export default function App() {
       return
     }
     if (!cloud) {
-setUser(sessionStorage.getItem('axiom.unlocked') ? 'device' : '')
+      setUser(sessionStorage.getItem(localSessionKey) === 'true' ? 'device' : '')
       return
     }
-    const { data } = cloud.auth.onAuthStateChange((_, s) => setUser(s?.user.id || ''))
+    const { data } = cloud.auth.onAuthStateChange((_, session) => {
+      const account = session?.user
+      setUser(account?.email && account.email_confirmed_at ? account.id : '')
+    })
     return () => data.subscription.unsubscribe()
   }, [])
   if (error) return <p className="center">{error}</p>
   if (user === null) return <p className="center">Opening AXIOM…</p>
   return user ? (
-    <Workspace key={user} autoSetup={!!cloud || sessionStorage.getItem('axiom.first-setup') === 'true'} />
+    <Workspace key={user} />
   ) : (
-    <Auth
-      onDeviceAccess={() => {
-        localStorage.setItem('axiom.device-access', 'true')
-        sessionStorage.setItem('axiom.first-setup', 'true')
+    <EmailLogin
+      onLocalContinue={() => {
+        if (cloud || misconfigured) return
+        sessionStorage.setItem(localSessionKey, 'true')
         setUser('device')
       }}
     />
   )
 }
-function Auth({ onDeviceAccess }: { onDeviceAccess: () => void }) {
-  const [signup, setSignup] = useState(false),
-    [msg, setMsg] = useState(''),
-    [busy, setBusy] = useState(false)
-  return (
-    <main className="accessPage">
-      <div className="accessArt" aria-hidden="true" />
-      <form
-        className="panel stack accessForm"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const form = new FormData(e.currentTarget)
-          if (!cloud) {
-            const pass = String(form.get('pass')),
-              saved = localStorage.getItem('axiom.pass')
-            const given = pass ? await hash(pass) : ''
-            if (saved && given !== saved) return setMsg('That passcode does not match. Try again.')
-            if (given) localStorage.setItem('axiom.pass', given)
-            sessionStorage.setItem('axiom.unlocked', 'true')
-            return onDeviceAccess()
-          }
-          const credentials = {
-            email: String(form.get('email')).trim(),
-            password: String(form.get('password')),
-          }
-          setBusy(true)
-          setMsg('')
-          try {
-            const { data, error } = await (signup
-              ? cloud.auth.signUp(credentials)
-              : cloud.auth.signInWithPassword(credentials))
-            if (error) setMsg(error.message)
-            else if (!data.session) setMsg('Check your email to confirm your account, then sign in.')
-          } catch {
-            setMsg('Could not reach the sign-in service. Please try again.')
-          } finally {
-            setBusy(false)
-          }
-        }}
-      >
-        <img src="/icon.svg" alt="" width="36" height="36" />
-        <h1>AXIOM</h1>
-        {cloud ? (
-          <>
-            <h2>{signup ? 'Create your account' : 'Sign in to your workspace'}</h2>
-            <label className="field">
-              Email
-              <input name="email" required type="email" autoComplete="email" />
-            </label>
-            <label className="field">
-              Password
-              <input
-                name="password"
-                required
-                type="password"
-                minLength={signup ? 8 : undefined}
-                autoComplete={signup ? 'new-password' : 'current-password'}
-              />
-            </label>
-            <Button type="submit" disabled={busy}>
-              {busy ? 'Connecting…' : signup ? 'Create account' : 'Sign in'}
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                setSignup(!signup)
-                setMsg('')
-              }}
-            >
-              {signup ? 'Back to sign in' : 'Create an account'}
-            </Button>
-          </>
-        ) : (
-          <>
-            <h2>Your workspace</h2>
-            <p>Set a passcode to lock the screen, or leave it empty. Your data stays in this browser.</p>
-            <label className="field">
-              Passcode
-              <input name="pass" type="password" minLength={4} autoComplete="current-password" />
-            </label>
-            <Button type="submit">Continue on this device</Button>
-          </>
-        )}
-        {msg && <p role="status">{msg}</p>}
-      </form>
-    </main>
-  )
-}
-function Workspace({ autoSetup }: { autoSetup: boolean }) {
+function Workspace() {
   const snap = useRef({ data: empty, revision: 0 })
   const [data, setData] = useState<Data | null>(null),
     [problem, setProblem] = useState(''),
@@ -169,6 +83,7 @@ function Workspace({ autoSetup }: { autoSetup: boolean }) {
       .then((s) => {
         snap.current = s
         setData(s.data)
+        if (!s.data.prefs.setup) show({ view: 'setup' })
       })
       .catch((e) => setProblem(e.message))
     const interval = setInterval(() => setNow(new Date()), 15000)
@@ -199,9 +114,6 @@ function Workspace({ autoSetup }: { autoSetup: boolean }) {
       document.removeEventListener('visibilitychange', lock)
     }
   }, [])
-  useEffect(() => {
-    if (data?.prefs.setup) sessionStorage.removeItem('axiom.first-setup')
-  }, [data?.prefs.setup])
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => message(''), 3000)
