@@ -14,6 +14,9 @@ const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
 const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
+const YearPlan = dynamic(() => import('@/components/YearPlan'))
+const hash = async (text: string) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (b) => b.toString(16)).join('-')
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 export default function App() {
   const [user, setUser] = useState<string | null>(null),
@@ -26,7 +29,7 @@ export default function App() {
       return
     }
     if (!cloud) {
-      setUser(localStorage.getItem('axiom.device-access') ? 'device' : '')
+setUser(sessionStorage.getItem('axiom.unlocked') ? 'device' : '')
       return
     }
     const { data } = cloud.auth.onAuthStateChange((_, s) => setUser(s?.user.id || ''))
@@ -57,8 +60,16 @@ function Auth({ onDeviceAccess }: { onDeviceAccess: () => void }) {
         className="panel stack accessForm"
         onSubmit={async (e) => {
           e.preventDefault()
-          if (!cloud) return onDeviceAccess()
           const form = new FormData(e.currentTarget)
+          if (!cloud) {
+            const pass = String(form.get('pass')),
+              saved = localStorage.getItem('axiom.pass')
+            const given = pass ? await hash(pass) : ''
+            if (saved && given !== saved) return setMsg('That passcode does not match. Try again.')
+            if (given) localStorage.setItem('axiom.pass', given)
+            sessionStorage.setItem('axiom.unlocked', 'true')
+            return onDeviceAccess()
+          }
           const credentials = {
             email: String(form.get('email')).trim(),
             password: String(form.get('password')),
@@ -114,7 +125,11 @@ function Auth({ onDeviceAccess }: { onDeviceAccess: () => void }) {
         ) : (
           <>
             <h2>Your workspace</h2>
-            <p>Continue on this device. Account sign-in is available when Supabase is configured.</p>
+            <p>Set a passcode to lock the screen, or leave it empty. Your data stays in this browser.</p>
+            <label className="field">
+              Passcode
+              <input name="pass" type="password" minLength={4} autoComplete="current-password" />
+            </label>
             <Button type="submit">Continue on this device</Button>
           </>
         )}
@@ -154,7 +169,6 @@ function Workspace({ autoSetup }: { autoSetup: boolean }) {
       .then((s) => {
         snap.current = s
         setData(s.data)
-        if (autoSetup && !s.data.prefs.setup) show({ view: 'setup' })
       })
       .catch((e) => setProblem(e.message))
     const interval = setInterval(() => setNow(new Date()), 15000)
@@ -342,6 +356,7 @@ function Workspace({ autoSetup }: { autoSetup: boolean }) {
             )}
           </motion.div>
         </Shell>
+        <YearPlan />
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (
           <div role="status" className="toast">

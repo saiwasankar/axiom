@@ -23,7 +23,6 @@ import { yearCutoff } from '@/lib/annual'
 import { goalStats, pretty, percent, occurrences, completed } from '@/lib/engine'
 import { Editor, Targets } from './Editor'
 import { cloud, pinHash } from '@/lib/storage'
-import { Setup } from './Settings'
 import { LayoutPicker } from './LayoutPicker'
 export default function Modals() {
   const { modal, prefs, show, go, edit, today, rows, update, unlock, message } = useApp()
@@ -33,7 +32,7 @@ export default function Modals() {
   const patch = (x: Partial<Prefs>) => setP({ ...p, ...x })
   const view = modal?.view
   if (view === 'edit' && modal?.item) return <Editor item={modal.item} />
-  if (view === 'setup') return <Setup />
+  if (view === 'setup') return null
   if (view === 'goalDetail' && modal?.item) return <GoalDetail g={modal.item} />
   if (view === 'menu')
     return (

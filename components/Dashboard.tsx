@@ -1,3 +1,4 @@
+import { Trash2 as Bin } from 'lucide-react'
 import { type CSSProperties, useId, useState } from 'react'
 import {
   Activity,
@@ -118,7 +119,7 @@ export function Glass({ value, target }: { value: number; target?: number }) {
   )
 }
 export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean }) {
-  const { rows, toggle, show } = useApp()
+  const { rows, toggle, show, remove } = useApp()
   const done = !!completed(rows, r)
   return (
     <div className={'todo ' + (done ? 'done' : '')}>
@@ -132,6 +133,16 @@ export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean 
       <button onClick={() => show({ view: 'edit', item: rows.find((x) => x.id === r.id) })}>{r.title}</button>
       {r.priority === 'High' && <Flag size={14} color="#fea590" />}
       {showDate && <small>{fmt(r.day)}</small>}
+      <button
+        aria-label={'Delete ' + r.title}
+        style={{ marginLeft: 'auto', flex: 'none' }}
+        onClick={() => {
+          const original = rows.find((x) => x.id === r.id)
+          if (original && confirm('Delete this? You can restore it in Settings.')) remove(original)
+        }}
+      >
+        <Bin size={15} />
+      </button>
     </div>
   )
 }
