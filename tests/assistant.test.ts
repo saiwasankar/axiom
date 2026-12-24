@@ -65,3 +65,37 @@ test('planner keeps manual targets, validates the full calendar and schedules el
   generated.months.pop()
   assert.equal((await POST(request())).status, 502)
 })
+
+test('Gemini runs behind Supabase authentication and returns validated JSON', async (t) => {
+  const previousKey = process.env.GEMINI_API_KEY
+  process.env.GEMINI_API_KEY = 'test-gemini-key'
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.GEMINI_API_KEY
+    else process.env.GEMINI_API_KEY = previousKey
+  })
+  const provider = t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    if (url.includes('/auth/v1/user'))
+      return Response.json({
+        id: 'test',
+        email: 'test@example.com',
+        email_confirmed_at: '2026-01-01T00:00:00Z',
+      })
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com')
+    assert.equal(new Headers(init.headers).get('x-goog-api-key'), 'test-gemini-key')
+    assert.equal(JSON.parse(String(init.body)).generationConfig.responseMimeType, 'application/json')
+    return Response.json({
+      candidates: [{ content: { parts: [{ text: '{"answer":"A study plan","proposals":[]}' }] } }],
+    })
+  })
+  const req = (headers?: Record<string, string>) =>
+    new Request('http://localhost/api/assistant', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ message: 'Plan my study schedule', day: '2027-01-01', summary: '' }),
+    })
+  assert.equal((await POST(req())).status, 401)
+  assert.equal(provider.mock.calls.length, 0)
+  const reply = await POST(req({ authorization: 'Bearer test' }))
+  assert.equal(reply.status, 200)
+  assert.equal((await reply.json()).answer, 'A study plan')
+})

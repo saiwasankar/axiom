@@ -33,7 +33,7 @@ The tables have owner-scoped row-level security. The save function runs with cal
 
 ## Optional assistant
 
-Cloud AI requires authenticated Supabase mode and a server-only `AI_API_KEY`. Set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
+Cloud AI requires authenticated Supabase mode. Set the server-only `GEMINI_API_KEY` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. In Vercel, add the key as a production Secret. Alternatively, set `AI_API_KEY` and set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
 
 With **Distribute evenly**, the manual table creates a local draft without calling AI. **Draft with AI** sends the supplied goals or summary to the configured provider and returns a reviewable schedule.
 

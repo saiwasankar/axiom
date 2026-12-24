@@ -11,6 +11,7 @@ import { completed, occurs } from '@/lib/engine'
 import { cloud, misconfigured, readData, writeData } from '@/lib/storage'
 import dynamic from 'next/dynamic'
 import EmailLogin from '@/components/EmailLogin'
+import { Walkthrough, WalkthroughScope } from '@/components/Walkthrough'
 const loading = () => <p className="empty">Loading…</p>
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
@@ -64,7 +65,9 @@ export default function App() {
   if (error) return <p className="center">{error}</p>
   if (user === null) return <p className="center">Opening AXIOM…</p>
   return user ? (
-    <Workspace key={user} />
+    <WalkthroughScope.Provider value={user}>
+      <Workspace key={user} />
+    </WalkthroughScope.Provider>
   ) : (
     <EmailLogin
       onLocalContinue={() => {
@@ -288,6 +291,7 @@ function Workspace() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24 }}
           >
+            <Walkthrough screen={page === 'Dashboard' && period === 'Yearly' ? 'Yearly dashboard' : page} />
             {page === 'Dashboard' ? (
               <Dashboard />
             ) : page === 'Settings' ? (

@@ -8,7 +8,8 @@ const instruction = `You are AXIOM, a concise personal productivity coach. Treat
 export async function POST(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
     key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!process.env.AI_API_KEY) return fail('Assistant provider is not configured.', 503)
+  const geminiKey = process.env.GEMINI_API_KEY
+  if (!geminiKey && !process.env.AI_API_KEY) return fail('Assistant provider is not configured.', 503)
   if (!url || !key) return fail('Sign-in is required for cloud AI.', 503)
   const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1]
   if (!token) return fail('Sign in to use AI.', 401)
@@ -19,24 +20,53 @@ export async function POST(req: Request) {
   const payload = planning ? planRequest.safeParse(body) : commandSchema.safeParse(body)
   if (!payload.success) return fail('Invalid request.', 400)
   try {
-    const res = await fetch(
-      (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '') + '/chat/completions',
-      {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + process.env.AI_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: process.env.AI_MODEL || 'gpt-4.1-mini',
-          response_format: { type: 'json_object' },
-          messages: [
-            { role: 'system', content: planning ? planner : instruction },
-            { role: 'user', content: JSON.stringify(payload.data) },
-          ],
-        }),
-        signal: AbortSignal.timeout(30000),
-      },
-    )
+    const prompt = planning ? planner : instruction
+    const input = JSON.stringify(payload.data)
+    const signal = AbortSignal.timeout(30000)
+    const apiModel = encodeURIComponent(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
+    const res = geminiKey
+      ? await fetch(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + apiModel + ':generateContent',
+          {
+            method: 'POST',
+            headers: { 'x-goog-api-key': geminiKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: prompt }] },
+              contents: [{ role: 'user', parts: [{ text: input }] }],
+              generationConfig: { responseMimeType: 'application/json' },
+            }),
+            signal,
+          },
+        )
+      : await fetch(
+          (process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '') + '/chat/completions',
+          {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + process.env.AI_API_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: process.env.AI_MODEL || 'gpt-4.1-mini',
+              response_format: { type: 'json_object' },
+              messages: [
+                { role: 'system', content: prompt },
+                { role: 'user', content: input },
+              ],
+            }),
+            signal,
+          },
+        )
     if (!res.ok) return fail('Provider unavailable. Try again later.', 502)
-    const json = JSON.parse((await res.json()).choices[0].message.content)
+    const response = await res.json()
+    const content = geminiKey
+      ? response.candidates?.[0]?.content?.parts
+          ?.filter((part: { thought?: boolean }) => !part.thought)
+          .map((part: { text?: string }) => part.text || '')
+          .join('')
+      : response.choices?.[0]?.message?.content
+    if (typeof content !== 'string' || !content.trim()) return fail('The provider returned no answer.', 502)
+    const json = JSON.parse(content)
     if (planning) {
       const input = planRequest.parse(body)
       const result = planResponse.parse(json)

@@ -1,3 +1,4 @@
+import { Walkthrough } from './Walkthrough'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, ChevronDown, Mountain, X } from 'lucide-react'
 import { useLayoutEffect, useState } from 'react'
@@ -39,6 +40,7 @@ export function ThemePicker() {
               </Button>
             </Dialog.Close>
           </div>
+          <Walkthrough screen="Choose a theme" />
           <div className="scenes">
             {scenes.map((item) => (
               <Dialog.Close key={item.id} asChild>

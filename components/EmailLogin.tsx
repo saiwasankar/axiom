@@ -1,3 +1,4 @@
+import { Walkthrough } from './Walkthrough'
 import { useState } from 'react'
 import { cloud } from '@/lib/storage'
 import { Button } from './ui'
@@ -109,6 +110,7 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
         {!cloud && (
           <p>Your workspace stays in this browser. Email verification is only required for cloud accounts.</p>
         )}
+        <Walkthrough screen="Sign in" />
         {message && <p role="status">{message}</p>}
       </form>
     </main>

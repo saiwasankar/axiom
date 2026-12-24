@@ -1,4 +1,5 @@
 'use client'
+import { Walkthrough } from './Walkthrough'
 import { useState } from 'react'
 import { Plus, Trash2, Sparkles, ArrowRight } from 'lucide-react'
 import { Button, Icon, Field, useApp } from './ui'
@@ -43,6 +44,7 @@ export default function YearPlan() {
             {editing && !prefs.setup ? 'Skip for now' : 'Go to dashboard'}
           </Button>
         </div>
+        <Walkthrough screen={editing ? 'Plan your year' : 'My plan'} />
         {editing ? (
           <Planner close={close} />
         ) : (

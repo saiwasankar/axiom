@@ -1323,3 +1323,209 @@
 :root[data-theme='aurora'] {
   --scene-opacity: 0.39;
 }
+
+.walkthrough {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--card) 94%, var(--blue));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.walkthrough > div:first-child {
+  flex: 1 1 235px;
+}
+.walkthrough strong {
+  font-size: 12px;
+  color: var(--blue);
+}
+.walkthrough p {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.walkthroughActions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.accessForm .walkthrough,
+.plan .walkthrough {
+  margin-bottom: 0;
+}
+.plan .walkthrough button {
+  margin: 0;
+}
+
+.calendarYear {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+.calendarYear section {
+  min-width: 0;
+}
+.calendarYear h3 {
+  margin-bottom: 9px;
+}
+.calendarYear h3 button:hover {
+  text-decoration: underline;
+}
+.calendarMiniMonth {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.calendarMiniMonth button {
+  position: relative;
+  min-height: 30px;
+  padding-bottom: 4px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.calendarMiniMonth button:hover {
+  background: var(--surface);
+}
+.calendarMiniMonth button[aria-current='date'] {
+  box-shadow: inset 0 0 0 1px var(--blue);
+  font-weight: 650;
+}
+.calendarMiniMonth button[data-scheduled='true']::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  left: calc(50% - 2px);
+  bottom: 3px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/* Shared modal surfaces for quick actions, forms and settings. */
+.pop {
+  --dialog-gutter: clamp(16px, 3vw, 28px);
+  --dialog-surface: var(--card);
+  --dialog-field: color-mix(in srgb, var(--surface) 42%, var(--card));
+  --dialog-edge: color-mix(in srgb, var(--sub) 23%, transparent);
+  width: min(520px, calc(100vw - 28px));
+  max-height: min(92dvh, 880px);
+  padding: 0 var(--dialog-gutter) var(--dialog-gutter);
+  border: 1px solid var(--dialog-edge);
+  border-radius: 24px;
+  background: var(--dialog-surface) !important;
+  color: var(--text);
+  box-shadow:
+    0 26px 90px #09122366,
+    0 0 0 1px #ffffff06;
+  overscroll-behavior: contain;
+}
+.pop.wide {
+  width: min(680px, calc(100vw - 28px));
+}
+.pop .popHead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--dialog-gutter)) 18px;
+  padding: 17px var(--dialog-gutter) 14px;
+  background: var(--dialog-surface);
+  border-bottom: 1px solid var(--line);
+}
+.popHead > :first-child {
+  font-size: 21px;
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+:root:not([data-theme='classic']) .popHead > :first-child {
+  font: 400 clamp(25px, 4vw, 32px)/1.1 var(--display);
+}
+.popHead .icon {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.pop .field {
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 570;
+}
+.pop :is(input:not([type='checkbox']), textarea, select) {
+  background: var(--dialog-field);
+  border: 1px solid var(--dialog-edge);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 10px 12px;
+  min-height: 41px;
+}
+.pop :is(input, textarea)::placeholder {
+  color: var(--sub);
+  opacity: 0.75;
+}
+.pop :is(input:not([type='checkbox']), textarea, select):focus {
+  border-color: var(--blue);
+  outline: 2px solid color-mix(in srgb, var(--blue) 26%, transparent);
+  outline-offset: 0;
+}
+.pop textarea {
+  min-height: 68px;
+}
+.pop .fields {
+  gap: 13px 16px;
+}
+.pop .dialogFooter {
+  position: sticky;
+  bottom: -1px;
+  z-index: 2;
+  padding: 12px var(--dialog-gutter);
+  margin: 0 calc(-1 * var(--dialog-gutter)) calc(-1 * var(--dialog-gutter));
+  background: var(--dialog-surface);
+  border-top: 1px solid var(--line);
+}
+.pop .walkthrough {
+  background: color-mix(in srgb, var(--blue) 6%, var(--dialog-surface));
+  border: 0;
+  border-inline-start: 2px solid var(--blue);
+  border-radius: 0 10px 10px 0;
+  padding: 8px 10px 8px 13px;
+  gap: 4px 8px;
+}
+.pop .walkthrough p {
+  font-size: 12px;
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.pop .walkthrough strong {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.pop .walkthroughScreen {
+  display: none;
+}
+.pop .walkthrough > div:first-child {
+  flex-basis: 170px;
+}
+.pop .walkthroughActions {
+  gap: 2px;
+}
+.pop .walkthroughActions .btn {
+  height: 28px;
+  font-size: 11px;
+}
+@media (max-width: 540px) {
+  .pop {
+    max-height: calc(100dvh - 20px);
+    border-radius: 18px;
+  }
+  .pop .fields {
+    gap: 12px 9px;
+  }
+  .popHead > :first-child {
+    overflow-wrap: anywhere;
+  }
+}

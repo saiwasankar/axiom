@@ -210,7 +210,9 @@ function Capture({ journal = false }: { journal?: boolean }) {
 export function Dashboard() {
   const { prefs, show, period, day } = useApp()
   if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
-  const visible = prefs.order.filter((c) => !prefs.hidden.includes(c))
+  const visible = prefs.order.filter(
+    (card) => !prefs.hidden.includes(card) && (card !== 'Water intake' || period === 'Today'),
+  )
   return (
     <div className="stack">
       <NowNext />

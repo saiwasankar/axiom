@@ -654,7 +654,7 @@ export function Editor({ item }: { item: Entry }) {
         {confirm ? (
           <>
             <p>Move this record and any linked child records to Recently deleted?</p>
-            <div className="actions">
+            <div className="actions dialogFooter">
               <Button
                 variant="danger"
                 onClick={() => {
@@ -670,7 +670,7 @@ export function Editor({ item }: { item: Entry }) {
             </div>
           </>
         ) : (
-          <div className="actions">
+          <div className="actions dialogFooter">
             {existing && (
               <Icon label="Delete" onClick={() => ask(true)}>
                 <Trash2 />

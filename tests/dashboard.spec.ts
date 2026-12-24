@@ -391,3 +391,22 @@ test('Now and Next show real calendar blocks and quick logs can be undone', asyn
   await expect(schedule).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
 })
+
+test('walkthrough advances and remembers completion and skip per screen', async ({ page }) => {
+  const dashboardTour = page.getByRole('region', { name: 'Dashboard walkthrough', exact: true })
+  await expect(dashboardTour.getByText('1 of 2', { exact: false })).toBeVisible()
+  await dashboardTour.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(dashboardTour.getByText('2 of 2', { exact: false })).toBeVisible()
+  await dashboardTour.getByRole('button', { name: 'Done' }).click()
+
+  await page.getByRole('button', { name: 'My plan', exact: true }).click()
+  const planTour = page.getByRole('region', { name: 'My plan walkthrough' })
+  await expect(planTour).toBeVisible()
+  await planTour.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Go to dashboard' }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'My plan', exact: true })).toBeVisible()
+  await expect(dashboardTour).toHaveCount(0)
+  await page.getByRole('button', { name: 'My plan', exact: true }).click()
+  await expect(planTour).toHaveCount(0)
+})

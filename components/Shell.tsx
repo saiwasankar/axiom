@@ -186,45 +186,51 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </header>
         <main>
           {page === 'Dashboard' && !yearly && <Hero />}
-          <div className={yearly ? 'toolbar yearToolbar' : 'toolbar'}>
-            <div className="tabs periods">
-              {periods.map((p) => (
-                <button
-                  aria-pressed={p === period}
-                  key={p}
-                  onClick={() => {
-                    setPeriod(p)
-                    if (p === 'Today') setDay(today)
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-            {page === 'Dashboard' && !yearly ? (
-              <Button variant="outline" aria-label="Customize" onClick={() => show({ view: 'customize' })}>
-                <SlidersHorizontal />
-                Customize
-              </Button>
-            ) : (
-              <div className="dateChoice">
-                <Icon label="Previous period" onClick={() => setDay(shift(day, period, -1))}>
-                  <ChevronLeft />
-                </Icon>
-                <label>
-                  {period === 'Today'
-                    ? fmt(day, { day: 'numeric', month: 'short', year: 'numeric' })
-                    : period === 'Yearly'
-                      ? day.slice(0, 4)
-                      : fmt(range[0]) + ' – ' + fmt(range[1])}
-                  <input type="date" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
-                </label>
-                <Icon label="Next period" onClick={() => setDay(shift(day, period, 1))}>
-                  <ChevronRight />
-                </Icon>
+          {page !== 'Calendar' && (
+            <div className={yearly ? 'toolbar yearToolbar' : 'toolbar'}>
+              <div className="tabs periods">
+                {periods.map((p) => (
+                  <button
+                    aria-pressed={p === period}
+                    key={p}
+                    onClick={() => {
+                      setPeriod(p)
+                      if (p === 'Today') setDay(today)
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
+              {page === 'Dashboard' && !yearly ? (
+                <Button variant="outline" aria-label="Customize" onClick={() => show({ view: 'customize' })}>
+                  <SlidersHorizontal />
+                  Customize
+                </Button>
+              ) : (
+                <div className="dateChoice">
+                  <Icon label="Previous period" onClick={() => setDay(shift(day, period, -1))}>
+                    <ChevronLeft />
+                  </Icon>
+                  <label>
+                    {period === 'Today'
+                      ? fmt(day, { day: 'numeric', month: 'short', year: 'numeric' })
+                      : period === 'Yearly'
+                        ? day.slice(0, 4)
+                        : fmt(range[0]) + ' – ' + fmt(range[1])}
+                    <input
+                      type="date"
+                      value={day}
+                      onChange={(e) => e.target.value && setDay(e.target.value)}
+                    />
+                  </label>
+                  <Icon label="Next period" onClick={() => setDay(shift(day, period, 1))}>
+                    <ChevronRight />
+                  </Icon>
+                </div>
+              )}
+            </div>
+          )}
           {children}
         </main>
       </div>
