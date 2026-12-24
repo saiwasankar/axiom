@@ -35,7 +35,7 @@ export function Insight() {
   const tasks = occurrences(kind(rows, 'task'), range).filter((t) => !completed(rows, t))
   return (
     <>
-      <div className="aurora">
+      <div className="aurora" aria-hidden="true">
         <svg viewBox="0 0 360 110" preserveAspectRatio="none">
           <defs>
             <linearGradient id="spectrum">
@@ -48,6 +48,7 @@ export function Insight() {
           {Array.from({ length: 32 }, (_, i) => (
             <path
               key={i}
+              style={{ animationDelay: -i * 0.065 + 's' }}
               d={
                 'M-20 ' +
                 (68 - i * 0.55) +

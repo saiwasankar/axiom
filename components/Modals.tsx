@@ -19,10 +19,10 @@ import {
 import { Pop, useApp, Button } from './ui'
 import { type Entry, type Prefs, labels, stages } from '@/lib/model'
 import { fmt, add } from '@/lib/dates'
+import { yearCutoff } from '@/lib/annual'
 import { goalStats, pretty, percent, occurrences, completed } from '@/lib/engine'
 import { Editor, Targets } from './Editor'
 import { cloud, pinHash } from '@/lib/storage'
-import { Setup } from './Settings'
 import { LayoutPicker } from './LayoutPicker'
 export default function Modals() {
   const { modal, prefs, show, go, edit, today, rows, update, unlock, message } = useApp()
@@ -32,7 +32,7 @@ export default function Modals() {
   const patch = (x: Partial<Prefs>) => setP({ ...p, ...x })
   const view = modal?.view
   if (view === 'edit' && modal?.item) return <Editor item={modal.item} />
-  if (view === 'setup') return <Setup />
+  if (view === 'setup') return null
   if (view === 'goalDetail' && modal?.item) return <GoalDetail g={modal.item} />
   if (view === 'menu')
     return (
@@ -204,8 +204,13 @@ export default function Modals() {
   )
 }
 function GoalDetail({ g }: { g: Entry }) {
-  const { rows, prefs, today, day, edit, show } = useApp()
-  const stats = goalStats(g, rows, prefs, day < today ? day : today)
+  const { rows, prefs, today, day, edit, show, period } = useApp()
+  const stats = goalStats(
+    g,
+    rows,
+    prefs,
+    period === 'Yearly' ? yearCutoff(day, today) : day < today ? day : today,
+  )
   const level = stages.indexOf(g.tags || stages[0])
   return (
     <Pop title={g.title}>

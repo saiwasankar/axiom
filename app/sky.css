@@ -1,0 +1,16 @@
+.birds { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.birds svg { position: absolute; left: -50px; fill: none; stroke: #5b7fa6; stroke-width: 2; stroke-linecap: round; opacity: 0.55; animation: fly linear infinite; }
+.birds path { transform-origin: 50% 65%; animation: flap 0.7s ease-in-out infinite alternate; }
+.ripple { position: fixed; width: 16px; height: 16px; margin: -8px; border-radius: 50%; border: 2px solid #5fb8d6; pointer-events: none; z-index: 70; animation: ripple 0.8s ease-out forwards; }
+@keyframes fly { to { transform: translate(calc(100vw + 100px), -60px); } }
+@keyframes flap { to { transform: scaleY(-0.35); } }
+@keyframes ripple { to { transform: scale(9); opacity: 0; } }
+.planTab { position: fixed; right: 0; top: 50%; z-index: 30; padding: 12px 8px; writing-mode: vertical-rl; border-radius: 12px 0 0 12px; background: #1d4554; color: #fff; font-weight: 600; }
+.plan { position: fixed; inset: 0; z-index: 40; overflow: auto; padding: 24px 16px; background: var(--bg, #f6f5ef); color: var(--text, #17212b); font-size: 16px; }
+.plan > div { max-width: 960px; margin: auto; display: grid; gap: 16px; }
+.plan section { border: 1px solid var(--line, #0002); border-radius: 16px; padding: 16px; background: var(--card, #fff); }
+.plan .months { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.plan label { display: flex; gap: 8px; margin-top: 10px; align-items: start; }
+.plan button { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line, #0003); margin: 4px 8px 0 0; }
+.plan button[aria-pressed='true'] { background: #1d4554; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .birds, .ripple { display: none; } }

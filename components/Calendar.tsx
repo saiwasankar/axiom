@@ -54,7 +54,7 @@ export default function Calendar() {
       <button
         key={r.id + r.day}
         className="event"
-        style={{ color, background: color + '18' }}
+        style={{ color, background: 'color-mix(in srgb, ' + color + ' 20%, transparent)' }}
         draggable
         onDragStart={() => setDrag(r)}
         onDragEnd={() => setDrag(undefined)}

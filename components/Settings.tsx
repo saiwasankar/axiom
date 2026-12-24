@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useApp, Head, Panel, Button, Pop, Field } from './ui'
 import { type Prefs, type Entry, type Data, make, dataSchema, isFinance } from '@/lib/model'
 import { cloud, download, pinHash } from '@/lib/storage'
+import { local } from '@/lib/dates'
+import { monthlyGoal } from '@/lib/chat-goals'
 import { Targets } from './Editor'
 import { LayoutPicker } from './LayoutPicker'
 function Basics({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }) {
@@ -99,114 +101,6 @@ function Schedule({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }
       )}
       {error && <p>{error}</p>}
     </>
-  )
-}
-export function Setup() {
-  const { prefs, update, show, day } = useApp()
-  const [p, set] = useState(prefs),
-    [step, next] = useState(0),
-    [s, change] = useState<Record<string, string>>({})
-  const patch = (x: Partial<Prefs>) => set({ ...p, ...x })
-  const field = (label: string, key: string, type = 'text') => (
-    <Field label={label}>
-      <input
-        type={type}
-        min="1"
-        value={s[key] || ''}
-        onChange={(e) => change({ ...s, [key]: e.target.value })}
-      />
-    </Field>
-  )
-  const titles = [
-    'Your space',
-    'Goals and routines',
-    'Daily targets',
-    'Schedule and reminders',
-    'Dashboard layout',
-  ]
-  function finish() {
-    const logs: Entry[] = []
-    const year = Math.max(2027, Number(day.slice(0, 4)))
-    if (s.goal?.trim() && Number(s.target) > 0)
-      logs.push(
-        make('goal', year + '-01-01', {
-          title: s.goal,
-          target: Number(s.target),
-          metric: (s.metric || 'manual') as Entry['metric'],
-          category: 'Numerical',
-          end: year + '-12-31',
-        }),
-      )
-    for (const key of ['habit', 'subject'] as const)
-      s[key]
-        ?.split(',')
-        .map((x) => x.trim())
-        .filter(Boolean)
-        .forEach((title) =>
-          logs.push(make(key, day, { title, repeat: key === 'habit' ? 'Daily' : undefined })),
-        )
-    if (Number(s.budget) > 0) logs.push(make('budget', day, { title: 'Overall', amount: Number(s.budget) }))
-    update({ ...p, setup: true }, logs)
-    show(null)
-  }
-  return (
-    <Pop title={titles[step]}>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!p.name.trim()) return
-          if (step === 1 && !!s.goal?.trim() !== Number(s.target) > 0) {
-            alert('Enter both the annual goal and its target, or leave both blank.')
-            return
-          }
-          if (step === 4) finish()
-          else next(step + 1)
-        }}
-      >
-        <small>Step {step + 1} of 5 · Configure later in Settings</small>
-        {step === 0 && <Basics p={p} patch={patch} />}
-        {step === 1 && (
-          <>
-            {field('Annual goal for ' + Math.max(2027, Number(day.slice(0, 4))), 'goal')}
-            <Field label="Measure">
-              <select value={s.metric || 'manual'} onChange={(e) => change({ ...s, metric: e.target.value })}>
-                <option value="manual">Manual units</option>
-                <option value="workout">Workouts</option>
-                <option value="study">Study minutes</option>
-                <option value="habit">Habit check-ins</option>
-                <option value="task">Completed tasks</option>
-              </select>
-            </Field>
-            {field('Target units', 'target', 'number')}
-            {field('Study subjects, comma separated', 'subject')}
-            {field('Daily habits, comma separated', 'habit')}
-            {field('Monthly budget (' + p.currency + ')', 'budget', 'number')}
-          </>
-        )}
-        {step === 2 && <Targets draft={p} set={patch} />}
-        {step === 3 && <Schedule p={p} patch={patch} />}
-        {step === 4 && <LayoutPicker p={p} patch={patch} />}
-        <div className="actions">
-          {step > 0 && (
-            <Button variant="ghost" onClick={() => next(step - 1)}>
-              Back
-            </Button>
-          )}
-          <Button
-            className="ml-auto"
-            variant="ghost"
-            onClick={() => {
-              update({ setup: true })
-              show(null)
-            }}
-          >
-            Skip setup
-          </Button>
-          <Button type="submit">{step === 4 ? 'Finish' : 'Continue'}</Button>
-        </div>
-      </form>
-    </Pop>
   )
 }
 export default function Settings() {

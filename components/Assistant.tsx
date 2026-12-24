@@ -4,8 +4,10 @@ import { useApp, Head, Button, Panel } from './ui'
 import { cloud } from '@/lib/storage'
 import { Entry, make, labels } from '@/lib/model'
 import { kind, score, activity, percent, goalStats, occurrences, completed, sum } from '@/lib/engine'
+import { annualGoals, yearCutoff } from '@/lib/annual'
 import { span, between } from '@/lib/dates'
 import { requestAssistant } from '@/lib/provider'
+import { useChatActions } from './useChatActions'
 import { parseCommand } from '@/lib/assistant'
 export default function Assistant() {
   const { rows, prefs, range, day, today, show, data } = useApp()
@@ -14,21 +16,32 @@ export default function Assistant() {
     [busy, wait] = useState(false),
     [items, propose] = useState<Entry[]>([]),
     [online, toggle] = useState(false)
+  const runAction = useChatActions()
+  const [sent, setSent] = useState('')
   async function ask() {
-    const period = /month/i.test(q)
-      ? span(day, 'Monthly')
-      : /week/i.test(q)
-        ? span(day, 'Weekly')
-        : /today/i.test(q)
-          ? span(today, 'Today')
-          : range
+    setSent(q)
+    const result = runAction(q)
+    if (result) {
+      propose([])
+      reply(result)
+      set('')
+      return
+    }
+    const period = /year|annual/i.test(q)
+      ? span(day, 'Yearly')
+      : /month/i.test(q)
+        ? span(day, 'Monthly')
+        : /week/i.test(q)
+          ? span(day, 'Weekly')
+          : /today/i.test(q)
+            ? span(today, 'Today')
+            : range
     const subset = rows.filter((x) => between(x.day, period))
-    const goals = kind(rows, 'goal')
-      .filter((g) => !g.parent)
-      .map((g) => {
-        const s = goalStats(g, rows, prefs, today)
-        return g.title + ' ' + s.pct + '% ' + s.status
-      })
+    const goals = annualGoals(rows, day).map((g) => {
+      const s = goalStats(g, rows, prefs, yearCutoff(day, today))
+      return g.title + ' ' + s.pct + '% ' + s.status
+    })
+    const annual = period[0].endsWith('-01-01') && period[1].endsWith('-12-31')
     const todos = occurrences(
       rows.filter((x) => ['task', 'habit'].includes(x.kind)),
       period,
@@ -44,21 +57,28 @@ export default function Assistant() {
     const open = todos
       .filter((x) => x.kind === 'task' && !completed(rows, x))
       .sort((a, b) => Number(b.priority === 'High') - Number(a.priority === 'High'))
-    const summary = [
-      period.join(' to '),
-      'Completion ' + percent(score(rows, prefs, period).value),
-      'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
-      'Workouts ' + (kind(subset, 'workout').length || '—'),
-      'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
-      'Water ml ' + (sum(kind(subset, 'water')) || '—'),
-      'Habit check-ins ' + (habits.join(', ') || '—'),
-      'Annual goals ' + (goals.join(', ') || '—'),
-      'Open tasks by priority ' +
-        (open
-          .slice(0, 8)
-          .map((x) => x.title)
-          .join(', ') || '—'),
-    ].join('\n')
+    const summary = annual
+      ? [
+          period[0].slice(0, 4) + ' annual goals',
+          ...(goals.length
+            ? goals
+            : ['No annual goals yet. Open Yearly on the dashboard to review suggestions.']),
+        ].join('\n')
+      : [
+          period.join(' to '),
+          'Completion ' + percent(score(rows, prefs, period).value),
+          'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
+          'Workouts ' + (kind(subset, 'workout').length || '—'),
+          'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
+          'Water ml ' + (sum(kind(subset, 'water')) || '—'),
+          'Habit check-ins ' + (habits.join(', ') || '—'),
+          'Annual goals ' + (goals.join(', ') || '—'),
+          'Open tasks by priority ' +
+            (open
+              .slice(0, 8)
+              .map((x) => x.title)
+              .join(', ') || '—'),
+        ].join('\n')
     sessionStorage.removeItem('meal-draft')
     propose([])
     if (!online) {
@@ -84,7 +104,7 @@ export default function Assistant() {
             ...(kind === 'meal'
               ? { source: 'Estimate • AI provider, unverified portion and nutrition values', servings: 1 }
               : kind === 'goal'
-                ? { metric: 'manual' as const }
+                ? { metric: fields.metric || ('manual' as const) }
                 : {}),
           }),
         ),
@@ -122,6 +142,8 @@ export default function Assistant() {
           )}
           <div className="actions">
             {[
+              'Add task: Review notes tomorrow',
+              'Make my muscle gain target to 2kg in one month',
               'How consistent was I this month?',
               'Create a study plan for next week',
               'Add 500 ml of water',
@@ -132,9 +154,19 @@ export default function Assistant() {
               </Button>
             ))}
           </div>
+          <p>
+            Send a task command or a monthly target to save it directly. Other suggestions stay in review.
+          </p>
           <textarea
+            aria-label="Message to assistant"
             value={q}
             onChange={(e) => set(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && q.trim() && !busy) {
+                e.preventDefault()
+                void ask()
+              }
+            }}
             placeholder="What would you like to review or log?"
             maxLength={2000}
           />
@@ -142,7 +174,12 @@ export default function Assistant() {
             {busy ? 'Thinking…' : online ? 'Ask AI' : 'Run locally'}
             <ArrowRight />
           </Button>
-          {answer && <p className="whitespace-pre-line">{answer}</p>}
+          {answer && (
+            <div className="stack" role="status">
+              <strong>{sent}</strong>
+              <p className="whitespace-pre-line">{answer}</p>
+            </div>
+          )}
           {items.map((r) => {
             const saved = data.records.some((x) => x.id === r.id)
             return (

@@ -88,7 +88,7 @@ export default function Study() {
                   className="size-3 rounded-xs"
                   title={d + ' · ' + (n || 'No data')}
                   key={d}
-                  style={{ background: n ? '#8ab4f8' : '#272d3b' }}
+                  style={{ background: n ? 'var(--blue)' : 'var(--muted-cell)' }}
                 />
               )
             })}

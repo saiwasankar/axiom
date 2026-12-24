@@ -13,14 +13,18 @@ import { Plus, Minus, Network, List } from 'lucide-react'
 import { Head, Button, Icon, Panel, Meter, Empty, useApp } from './ui'
 import { Entry, metrics } from '@/lib/model'
 import { kind, goalStats, pretty, percent, sum } from '@/lib/engine'
+import { annualGoals, yearCutoff } from '@/lib/annual'
 import { between, fmt } from '@/lib/dates'
 export default function Goals() {
-  const { rows, prefs, show, edit, range, day, today } = useApp()
+  const { rows, prefs, show, edit, range, day, today, period } = useApp()
   const [map, setMap] = useState(false),
     [closed, collapse] = useState<string[]>([])
   const goals = kind(rows, 'goal')
   const [allYears, setAllYears] = useState(false)
-  const roots = goals.filter((g) => !g.parent && (allYears || (g.day <= range[1] && g.end! >= range[0])))
+  const annual = period === 'Yearly' && !allYears
+  const roots = annual
+    ? annualGoals(rows, day)
+    : goals.filter((g) => !g.parent && (allYears || (g.day <= range[1] && g.end! >= range[0])))
   const display: { g: Entry; level: number }[] = []
   function tree(g: Entry, level = 0) {
     if (level > 5) return
@@ -29,7 +33,7 @@ export default function Goals() {
   }
   roots.forEach((x) => tree(x))
   const cards = display.map(({ g, level }) => {
-    const s = goalStats(g, rows, prefs, day > today ? today : day)
+    const s = goalStats(g, rows, prefs, annual ? yearCutoff(day, today) : day > today ? today : day)
     const has = goals.some((x) => x.parent === g.id)
     const change = () =>
       collapse(closed.includes(g.id) ? closed.filter((i) => i !== g.id) : [...closed, g.id])
@@ -130,9 +134,9 @@ function MapView({ cards }: { cards: { g: Entry; level: number; label: React.Rea
       position: { x: g.x ?? level * 360, y: g.y ?? i * 172 },
       data: { label },
       style: {
-        background: '#181f32',
-        border: '1px solid #657db8',
-        color: '#e8eaed',
+        background: 'var(--card)',
+        border: '1px solid var(--blue)',
+        color: 'var(--text)',
         borderRadius: 16,
         boxShadow: '0 0 30px #688bff19',
         width: 280,
@@ -146,7 +150,7 @@ function MapView({ cards }: { cards: { g: Entry; level: number; label: React.Rea
       id: g.id,
       source: g.parent!,
       target: g.id,
-      style: { stroke: '#8ca8ff', strokeWidth: 2 },
+      style: { stroke: 'var(--blue)', strokeWidth: 2 },
     }))
   return (
     <div style={{ height: '64vh' }} className="panel">
@@ -154,7 +158,7 @@ function MapView({ cards }: { cards: { g: Entry; level: number; label: React.Rea
         fitView
         nodes={nodes}
         edges={edges}
-        colorMode="dark"
+        style={{ background: 'var(--bg)' }}
         nodesConnectable={false}
         deleteKeyCode={null}
         onNodesChange={(changes) => setNodes((ns) => applyNodeChanges(changes, ns))}

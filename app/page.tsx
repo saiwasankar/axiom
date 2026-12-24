@@ -13,8 +13,10 @@ const loading = () => <p className="empty">Loading…</p>
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
-const TodoDock = dynamic(() => import('@/components/TodoDock'))
 const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
+const YearPlan = dynamic(() => import('@/components/YearPlan'))
+const hash = async (text: string) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), (b) => b.toString(16)).join('-')
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 export default function App() {
   const [user, setUser] = useState<string | null>(null),
@@ -27,7 +29,7 @@ export default function App() {
       return
     }
     if (!cloud) {
-      setUser('device')
+setUser(sessionStorage.getItem('axiom.unlocked') ? 'device' : '')
       return
     }
     const { data } = cloud.auth.onAuthStateChange((_, s) => setUser(s?.user.id || ''))
@@ -35,37 +37,108 @@ export default function App() {
   }, [])
   if (error) return <p className="center">{error}</p>
   if (user === null) return <p className="center">Opening AXIOM…</p>
-  return user ? <Workspace key={user} /> : <Auth />
+  return user ? (
+    <Workspace key={user} autoSetup={!!cloud || sessionStorage.getItem('axiom.first-setup') === 'true'} />
+  ) : (
+    <Auth
+      onDeviceAccess={() => {
+        localStorage.setItem('axiom.device-access', 'true')
+        sessionStorage.setItem('axiom.first-setup', 'true')
+        setUser('device')
+      }}
+    />
+  )
 }
-function Auth() {
+function Auth({ onDeviceAccess }: { onDeviceAccess: () => void }) {
   const [signup, setSignup] = useState(false),
-    [msg, setMsg] = useState('')
+    [msg, setMsg] = useState(''),
+    [busy, setBusy] = useState(false)
   return (
-    <div className="center">
+    <main className="accessPage">
+      <div className="accessArt" aria-hidden="true" />
       <form
-        className="panel stack"
+        className="panel stack accessForm"
         onSubmit={async (e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
-          const auth = { email: String(form.get('email')), password: String(form.get('password')) }
-          setMsg('Connecting…')
-          const { error } = await (signup ? cloud!.auth.signUp(auth) : cloud!.auth.signInWithPassword(auth))
-          setMsg(error?.message || 'Check your email to confirm your account.')
+          if (!cloud) {
+            const pass = String(form.get('pass')),
+              saved = localStorage.getItem('axiom.pass')
+            const given = pass ? await hash(pass) : ''
+            if (saved && given !== saved) return setMsg('That passcode does not match. Try again.')
+            if (given) localStorage.setItem('axiom.pass', given)
+            sessionStorage.setItem('axiom.unlocked', 'true')
+            return onDeviceAccess()
+          }
+          const credentials = {
+            email: String(form.get('email')).trim(),
+            password: String(form.get('password')),
+          }
+          setBusy(true)
+          setMsg('')
+          try {
+            const { data, error } = await (signup
+              ? cloud.auth.signUp(credentials)
+              : cloud.auth.signInWithPassword(credentials))
+            if (error) setMsg(error.message)
+            else if (!data.session) setMsg('Check your email to confirm your account, then sign in.')
+          } catch {
+            setMsg('Could not reach the sign-in service. Please try again.')
+          } finally {
+            setBusy(false)
+          }
         }}
       >
+        <img src="/icon.svg" alt="" width="36" height="36" />
         <h1>AXIOM</h1>
-        <input name="email" required type="email" placeholder="Email" />
-        <input name="password" required type="password" placeholder="Password" minLength={8} />
-        <Button type="submit">{signup ? 'Create account' : 'Sign in'}</Button>
-        <Button variant="ghost" onClick={() => setSignup(!signup)}>
-          {signup ? 'Back to sign in' : 'Create an account'}
-        </Button>
-        {msg && <p>{msg}</p>}
+        {cloud ? (
+          <>
+            <h2>{signup ? 'Create your account' : 'Sign in to your workspace'}</h2>
+            <label className="field">
+              Email
+              <input name="email" required type="email" autoComplete="email" />
+            </label>
+            <label className="field">
+              Password
+              <input
+                name="password"
+                required
+                type="password"
+                minLength={signup ? 8 : undefined}
+                autoComplete={signup ? 'new-password' : 'current-password'}
+              />
+            </label>
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Connecting…' : signup ? 'Create account' : 'Sign in'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setSignup(!signup)
+                setMsg('')
+              }}
+            >
+              {signup ? 'Back to sign in' : 'Create an account'}
+            </Button>
+          </>
+        ) : (
+          <>
+            <h2>Your workspace</h2>
+            <p>Set a passcode to lock the screen, or leave it empty. Your data stays in this browser.</p>
+            <label className="field">
+              Passcode
+              <input name="pass" type="password" minLength={4} autoComplete="current-password" />
+            </label>
+            <Button type="submit">Continue on this device</Button>
+          </>
+        )}
+        {msg && <p role="status">{msg}</p>}
       </form>
-    </div>
+    </main>
   )
 }
-function Workspace() {
+function Workspace({ autoSetup }: { autoSetup: boolean }) {
   const snap = useRef({ data: empty, revision: 0 })
   const [data, setData] = useState<Data | null>(null),
     [problem, setProblem] = useState(''),
@@ -91,6 +164,7 @@ function Workspace() {
     fromHash()
     const remembered = localStorage.getItem('p27.range') as Period
     if (periods.includes(remembered)) setPeriod(remembered)
+    else if (remembered) localStorage.removeItem('p27.range')
     readData()
       .then((s) => {
         snap.current = s
@@ -125,6 +199,9 @@ function Workspace() {
       document.removeEventListener('visibilitychange', lock)
     }
   }, [])
+  useEffect(() => {
+    if (data?.prefs.setup) sessionStorage.removeItem('axiom.first-setup')
+  }, [data?.prefs.setup])
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => message(''), 3000)
@@ -207,7 +284,14 @@ function Workspace() {
     save(...all.filter((x) => ids.has(x.id)).map((x) => ({ ...x, deleted })))
   }
   const edit: Store['edit'] = (kind, fields = {}) =>
-    show({ view: 'edit', item: make(kind, actual, { title: '', time, ...fields }) })
+    show({
+      view: 'edit',
+      item: make(kind, kind === 'goal' && period === 'Yearly' ? range[0] : actual, {
+        title: '',
+        time,
+        ...fields,
+      }),
+    })
   const toggle: Store['toggle'] = (r, step) => {
     const done = completed(rows, r, step)
     if (done) remove(done)
@@ -271,8 +355,8 @@ function Workspace() {
               <Views />
             )}
           </motion.div>
-          <TodoDock />
         </Shell>
+        <YearPlan />
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (
           <div role="status" className="toast">

@@ -4,6 +4,7 @@ import { useApp, Pop, Button, Field, Icon } from './ui'
 import { Entry, entrySchema, Exercise, macros, labels, metrics, stages } from '@/lib/model'
 import { kind, volume, pretty } from '@/lib/engine'
 import { estimate, foods } from '@/lib/food'
+import { annualArea } from '@/lib/annual'
 import { span } from '@/lib/dates'
 export const exercises: Record<string, string> = {
   'Bench press': 'Chest',
@@ -55,7 +56,7 @@ export function Targets({
   )
 }
 export function Editor({ item }: { item: Entry }) {
-  const { data, prefs, rows, save, show, remove, update, message, go } = useApp()
+  const { data, prefs, rows, save, show, remove, update, message, go, today } = useApp()
   const k = item.kind,
     existing = data.records.find((x) => x.id === item.id)
   const auto = ['body', 'water', 'sleep', 'progress'].includes(k)
@@ -80,7 +81,14 @@ export function Editor({ item }: { item: Entry }) {
                       ? { category: 'Cumulative', metric: 'workout', end: span(item.day, 'Yearly')[1] }
                       : {}),
   }
-  const [r, setR] = useState<Entry>({ ...defaults, ...item, title: item.title || (auto ? labels[k] : '') })
+  const [r, setR] = useState<Entry>(() => {
+    const draft = { ...defaults, ...item, title: item.title || (auto ? labels[k] : '') }
+    if (k === 'goal' && !draft.tags && !draft.parent && !annualArea(draft.metric)) {
+      draft.tags = 'Daily action'
+    }
+    return draft
+  })
+  const annual = k === 'goal' && !r.parent && (!r.tags || r.tags === stages[0])
   const [error, setError] = useState(''),
     [query, search] = useState(''),
     [confirm, ask] = useState(false),
@@ -138,6 +146,10 @@ export function Editor({ item }: { item: Entry }) {
     patch({ exercises: list.map((e, j) => (j === i ? { ...e, ...x } : e)) })
   }
   function submit() {
+    if (annual && (r.day.slice(0, 4) !== r.end?.slice(0, 4) || r.day === r.end))
+      return setError('Choose an annual goal within a single calendar year, or select a shorter level.')
+    if (annual && !annualArea(r.metric))
+      return setError('Choose an annual measure or change the level for a daily tracker.')
     if (
       k === 'goal' &&
       rows.some((c) => c.parent === r.id && c.kind === 'goal' && (c.day < r.day || c.end! > r.end!))
@@ -160,6 +172,10 @@ export function Editor({ item }: { item: Entry }) {
     const result = entrySchema.safeParse(r)
     if (!result.success) return setError(result.error.issues[0].message)
     const next = result.data
+    if (annual) {
+      next.tags = stages[0]
+      if (!existing && next.day < today && today <= next.end!) next.paceStart = today
+    } else if (k === 'goal') delete next.paceStart
     const links = rows
       .filter(
         (t) =>
@@ -317,6 +333,11 @@ export function Editor({ item }: { item: Entry }) {
           {['goal', 'saving'].includes(k)
             ? text('end', 'Deadline', true, '', 'date')
             : text('time', 'Time', false, '', 'time')}
+          {annual && !existing && r.day < today && r.end && today <= r.end && (
+            <small className="full">
+              Earlier entries count toward your goal. Pace tracking starts today.
+            </small>
+          )}
           {k === 'water' && num('amount', 'Amount (ml)', true, 1)}
           {k === 'sleep' && num('amount', 'Hours slept', true, 0.01)}
           {k === 'progress' && num('amount', 'Units completed', true, 0.01)}
@@ -523,11 +544,11 @@ export function Editor({ item }: { item: Entry }) {
                     })
                   }}
                 >
-                  {['Cumulative', 'Habit-based', 'Milestone-based', 'Numerical', 'Deadline-based'].map(
-                    (t) => (
+                  {['Cumulative', 'Habit-based', 'Milestone-based', 'Numerical', 'Deadline-based']
+                    .filter((t) => !annual || t !== 'Habit-based' || r.category === t)
+                    .map((t) => (
                       <option key={t}>{t}</option>
-                    ),
-                  )}
+                    ))}
                 </select>
               </Field>
               <Field label="Measure automatically">
@@ -535,16 +556,26 @@ export function Editor({ item }: { item: Entry }) {
                   value={r.metric}
                   onChange={(e) => patch({ metric: e.target.value as Entry['metric'], related: undefined })}
                 >
-                  {Object.entries(metrics).map(([v, l]) => (
-                    <option value={v} key={v}>
-                      {l}
-                    </option>
-                  ))}
+                  {Object.entries(metrics)
+                    .filter(([key]) => !annual || annualArea(key as Entry['metric']) || r.metric === key)
+                    .map(([v, l]) => (
+                      <option value={v} key={v}>
+                        {l}
+                      </option>
+                    ))}
                 </select>
               </Field>
               {num('target', 'Target', true, 0.01)}
               <Field label="Level">
-                <select value={r.tags || stages[0]} onChange={(e) => patch({ tags: e.target.value })}>
+                <select
+                  value={r.tags || stages[0]}
+                  onChange={(e) => {
+                    const tags = e.target.value
+                    if (tags === stages[0] && !annualArea(r.metric))
+                      patch({ tags, metric: 'manual', related: undefined })
+                    else patch({ tags })
+                  }}
+                >
                   {stages.map((s) => (
                     <option key={s}>{s}</option>
                   ))}

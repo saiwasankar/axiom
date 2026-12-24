@@ -1,3 +1,4 @@
+import { Trash2 as Bin } from 'lucide-react'
 import { type CSSProperties, useId, useState } from 'react'
 import {
   Activity,
@@ -35,6 +36,9 @@ import {
   duration,
 } from '@/lib/engine'
 import { fmt, diff, add, span } from '@/lib/dates'
+import { AnnualDashboard } from './AnnualDashboard'
+import { annualGoals } from '@/lib/annual'
+import { WeekStrip } from './WeekStrip'
 import { Insight } from './Insight'
 export function Glass({ value, target }: { value: number; target?: number }) {
   const id = useId(),
@@ -115,7 +119,7 @@ export function Glass({ value, target }: { value: number; target?: number }) {
   )
 }
 export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean }) {
-  const { rows, toggle, show } = useApp()
+  const { rows, toggle, show, remove } = useApp()
   const done = !!completed(rows, r)
   return (
     <div className={'todo ' + (done ? 'done' : '')}>
@@ -129,6 +133,16 @@ export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean 
       <button onClick={() => show({ view: 'edit', item: rows.find((x) => x.id === r.id) })}>{r.title}</button>
       {r.priority === 'High' && <Flag size={14} color="#fea590" />}
       {showDate && <small>{fmt(r.day)}</small>}
+      <button
+        aria-label={'Delete ' + r.title}
+        style={{ marginLeft: 'auto', flex: 'none' }}
+        onClick={() => {
+          const original = rows.find((x) => x.id === r.id)
+          if (original && confirm('Delete this? You can restore it in Settings.')) remove(original)
+        }}
+      >
+        <Bin size={15} />
+      </button>
     </div>
   )
 }
@@ -192,7 +206,8 @@ function Capture({ journal = false }: { journal?: boolean }) {
   )
 }
 export function Dashboard() {
-  const { prefs, show } = useApp()
+  const { prefs, show, period, day } = useApp()
+  if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
   const visible = prefs.order.filter((c) => !prefs.hidden.includes(c))
   return (
     <div className="bento">
@@ -221,7 +236,8 @@ function Tile({ name }: { name: CardName }) {
   const focus = day > today ? today : day
   function content() {
     if (name === 'Daily progress') {
-      const data = score(rows, prefs, range),
+      if (single) return <WeekStrip />
+      const data = score(rows, prefs, [range[0], range[1] < today ? range[1] : today]),
         run = streak(rows, focus)
       const [start, end] = span(day, 'Monthly')
       return (
@@ -262,7 +278,8 @@ function Tile({ name }: { name: CardName }) {
       return (
         <>
           <div className="sleepNum">
-            {list.length ? pretty(sum(list)) : '—'} <small>h</small>
+            {list.length ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) : '—'}{' '}
+            <small>{single ? 'h' : 'h / night'}</small>
             <button onClick={() => edit('sleep')}>+ Log sleep</button>
           </div>
           <div className="nightBars">
@@ -345,6 +362,13 @@ function Tile({ name }: { name: CardName }) {
             </div>
             {water ? (
               <Glass value={total} target={(prefs.water || 0) * count} />
+            ) : k === 'study' ? (
+              <span className="metricIcon studyBook" aria-hidden="true">
+                <BookOpen />
+                <svg viewBox="0 0 24 24" className="turningPage">
+                  <path d="M12 7 Q14 2 21 2 L21 17 Q14 17 12 21 Z" />
+                </svg>
+              </span>
             ) : (
               <I className="metricIcon" />
             )}
@@ -397,7 +421,7 @@ function Tile({ name }: { name: CardName }) {
       )
     }
     if (name === 'Yearly goals') {
-      const goals = kind(rows, 'goal').filter((r) => !r.parent && r.day <= range[1] && r.end! >= range[0])
+      const goals = annualGoals(rows, day)
       return goals.length ? (
         goals.slice(0, 3).map((g) => {
           const v = goalStats(g, rows, prefs, focus).pct

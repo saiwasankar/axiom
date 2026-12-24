@@ -24,6 +24,8 @@ import {
   X,
 } from 'lucide-react'
 import { useApp, Button, Icon, routes, type Page } from './ui'
+import TodoDock from './TodoDock'
+import { ThemePicker } from './ThemePicker'
 import { periods } from '@/lib/model'
 import { fmt, shift, add } from '@/lib/dates'
 const icons = [
@@ -72,6 +74,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setDrawer(false)
     go(p)
   }
+  const home = () => {
+    setDay(today)
+    setPeriod('Today')
+    nav('Dashboard')
+    window.scrollTo(0, 0)
+  }
+  const yearly = page === 'Dashboard' && period === 'Yearly'
   function navItem(p: Page) {
     const Item = icons[routes.indexOf(p)]
     return (
@@ -86,7 +95,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {drawer && <button className="scrim" aria-label="Close navigation" onClick={() => setDrawer(false)} />}
       <aside>
         <div className="brand">
-          <button onClick={() => nav('Dashboard')} aria-label="AXIOM">
+          <button onClick={home} aria-label="AXIOM">
             <img src="/icon.svg" alt="" />
             <strong>AXIOM</strong>
           </button>
@@ -102,7 +111,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ].map(([title, start, end]) => (
             <div key={title}>
               <h5>{title}</h5>
-              {routes.slice(+start, +end).map(navItem)}
+              {routes
+                .slice(+start, +end)
+                .filter((p) => p !== 'AI Assistant')
+                .map(navItem)}
+              {title === 'Workspace' && navItem('AI Assistant')}
             </div>
           ))}
         </nav>
@@ -131,7 +144,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {page === 'Dashboard' ? (
               <>
                 <span className="overviewName">Overview</span>
-                <span className="smallBrand">AXIOM</span>
+                <button className="smallBrand" onClick={home}>
+                  AXIOM
+                </button>
               </>
             ) : (
               page
@@ -143,6 +158,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span>Search anything...</span>
             <kbd>⌘ K</kbd>
           </button>
+          <ThemePicker />
+          <TodoDock />
           <Icon label="Notifications" onClick={() => show({ view: 'alerts' })}>
             <Bell />
           </Icon>
@@ -152,8 +169,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Button>
         </header>
         <main>
-          {page === 'Dashboard' && <Hero />}
-          <div className="toolbar">
+          {page === 'Dashboard' && !yearly && <Hero />}
+          <div className={yearly ? 'toolbar yearToolbar' : 'toolbar'}>
             <div className="tabs periods">
               {periods.map((p) => (
                 <button
@@ -168,7 +185,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </button>
               ))}
             </div>
-            {page === 'Dashboard' ? (
+            {page === 'Dashboard' && !yearly ? (
               <Button variant="outline" aria-label="Customize" onClick={() => show({ view: 'customize' })}>
                 <SlidersHorizontal />
                 Customize
@@ -203,6 +220,14 @@ function Hero() {
   const h = Number(time.slice(0, 2))
   return (
     <section className="hero axIntro">
+      <div className="skyFlock" aria-hidden="true">
+        {[0, 1, 2, 3].map((bird) => (
+          <svg key={bird} viewBox="0 0 24 14">
+            <path d="M12 9Q8 3 0 5Q7 5 11 11L14 10Z" />
+            <path d="M12 9Q16 3 24 5Q17 5 13 11L10 10Z" />
+          </svg>
+        ))}
+      </div>
       <div className="heroDate">
         <label>
           <CalendarDays size={15} />
