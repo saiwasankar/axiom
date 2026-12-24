@@ -17,6 +17,7 @@ export default function Assistant() {
     [busy, wait] = useState(false),
     [items, propose] = useState<Entry[]>([]),
     [online, toggle] = useState(false)
+  const [listening, setListening] = useState(false)
   const runAction = useChatActions()
   const [sent, setSent] = useState('')
   async function ask() {
@@ -163,7 +164,14 @@ export default function Assistant() {
             value={q}
             onChange={(e) => set(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && q.trim() && !busy) {
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                q.trim() &&
+                !listening &&
+                !busy
+              ) {
                 e.preventDefault()
                 void ask()
               }
@@ -172,10 +180,11 @@ export default function Assistant() {
             maxLength={2000}
           />
           <Dictate
+            onListening={setListening}
             disabled={busy}
             onText={(text) => set((prev) => (prev + ' ' + text).trim().slice(0, 2000))}
           />
-          <Button disabled={!q.trim() || busy} onClick={ask}>
+          <Button disabled={!q.trim() || busy || listening} onClick={ask}>
             {busy ? 'Thinking…' : online ? 'Ask AI' : 'Run locally'}
             <ArrowRight />
           </Button>

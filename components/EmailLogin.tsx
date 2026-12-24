@@ -1,3 +1,4 @@
+import { ThemePicker } from './ThemePicker'
 import { useState } from 'react'
 import { cloud } from '@/lib/storage'
 import { Button } from './ui'
@@ -37,7 +38,7 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
 
   return (
     <main className="accessPage">
-      <div className="accessArt" aria-hidden="true" />
+      <ThemePicker login />
       <form
         className="panel stack accessForm"
         onSubmit={(event) => {

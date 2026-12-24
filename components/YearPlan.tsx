@@ -108,7 +108,9 @@ function Planner({ close }: { close: () => void }) {
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [waiting, setBusy] = useState(false)
+  const busy = waiting || listening
   const [page, setPage] = useState('')
   const [source, setSource] = useState('')
   function append(text: string) {
@@ -217,7 +219,7 @@ function Planner({ close }: { close: () => void }) {
                 'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
               }
             />
-            <Dictate disabled={busy} onText={append} />
+            <Dictate onListening={setListening} disabled={busy} onText={append} />
           </div>
           <div className="exampleGoals">
             {['Read 600 pages', 'Solve 50 DSA problems', 'Build a portfolio by June'].map((example) => (
@@ -437,7 +439,7 @@ function Planner({ close }: { close: () => void }) {
                 placeholder="I only have three evenings a week."
                 onChange={(e) => setMessage(e.target.value)}
               />
-              <Dictate disabled={busy} onText={append} />
+              <Dictate onListening={setListening} disabled={busy} onText={append} />
               <Button disabled={busy || !valid || !message.trim()} onClick={() => generate(true)}>
                 {busy ? 'Revising…' : 'Revise plan'}
               </Button>
