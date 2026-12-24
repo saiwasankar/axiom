@@ -40,7 +40,7 @@ export function span(d: string, p: Period): [string, string] {
   if (p === 'Today') return [d, d]
   if (p === 'Weekly') return [monday(d), add(monday(d), 6)]
   if (p === 'Yearly') return [d.slice(0, 4) + '-01-01', d.slice(0, 4) + '-12-31']
-  return [month(d, p === 'Monthly' ? 0 : p === '3 Months' ? -2 : -5), add(month(d, 1), -1)]
+  return [month(d, p === 'Monthly' ? 0 : -2), add(month(d, 1), -1)]
 }
 export const shift = (d: string, p: Period, n: number) =>
   p === 'Today'

@@ -13,6 +13,7 @@ pnpm dev --hostname 127.0.0.1
 
 Open [AXIOM](http://127.0.0.1:3000). Choose **Set up your space** to change the default name, time zone, annual goal, habits, subjects, optional targets, budget, reminders and layout. All steps can be revisited in Settings. The initial zone is Asia/Kolkata. No diet or hydration targets are set automatically.
 
+- Open the mountain button next to Search to choose Alpine lake, Pacific sunset, Northern lights or Original dark. This preference stays in the current browser. Select any day in the Daily progress card to open that date.
 - Use **Quick add** to log an activity. High priority tasks appear in Top priorities. Use the dashboard date control to review or backfill a day. Today returns to the current date.
 - Search with ⌘K or Ctrl+K. Search excludes financial records.
 - Create a goal and choose the quantity to track. Click its title to review pace, add a milestone, log manual progress or inspect the records behind the number. **All years** includes upcoming goals, such as 2027 goals created in 2026.
@@ -40,7 +41,7 @@ The food catalogue uses rounded estimates and simple portion models based on [US
 
 ## Progress rules
 
-- Local date keys keep historical entries on their original calendar day. Audit timestamps use UTC. Weeks start Monday. Three- and six-month views include the selected calendar month and preceding months. Yearly covers January through December of the selected year.
+- Local date keys keep historical entries on their original calendar day. Audit timestamps use UTC. Weeks start Monday. The three-month view includes the selected calendar month and two preceding months. Yearly covers January through December of the selected year.
 - The completion ring combines due tasks, habit occurrences and configured daily nutrition or hydration targets with recorded measurements. A blank means no applicable data. A scheduled, unchecked item counts as incomplete. Heatmaps count days with recorded activity.
 - Automatic goal progress counts each matching record once within the goal dates, up to the selected day. Manual goals include descendant manual updates. Milestone goals count completed direct children. Training volume sums sets × repetitions × kilograms for each exercise.
 - Required weekly pace is remaining quantity divided by remaining calendar weeks. Schedule status and projections use available days, excluding holidays and, for fitness, rest days. Projections extrapolate observed pace. No automatic catch-up workouts or nutrition targets are scheduled.
@@ -67,7 +68,7 @@ Production includes an install manifest, icons and an artwork-only service worke
 
 - [Implementation plan](PLAN.md) and [original artwork prompts](docs/artwork.md)
 - [Application and persistence orchestration](app/page.tsx), [server assistant](app/api/assistant/route.ts)
-- [Feature components](components/), [UI primitives](components/ui/index.tsx), [styles](app/globals.css)
+- [Feature components](components/), [UI primitives](components/ui/index.tsx), [styles](app/globals.css), [planner themes](app/planner.css)
 - [Schemas](lib/model.ts), [calendar utilities](lib/dates.ts), [progress calculations](lib/engine.ts), [storage](lib/storage.ts)
 - [SQL migrations](supabase/migrations/) and [tests](tests/)
 

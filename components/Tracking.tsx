@@ -63,11 +63,13 @@ export function History({ list }: { list: Entry[] }) {
   )
 }
 export function Water() {
-  const { rows, selected, range, day, time, save, show, prefs, remove, edit } = useApp()
+  const { rows, selected, range, period, day, time, save, show, prefs, remove, edit } = useApp()
   const water = kind(selected, 'water'),
     total = sum(water),
     target = (prefs.water || 0) * (diff(...range) + 1)
   const week = span(day, 'Weekly')
+  const yearly = period === 'Yearly'
+  const loggedDays = new Set(water.map((r) => r.day)).size
   return (
     <>
       <Head title="Water intake" subtitle={fmt(day)}>
@@ -79,21 +81,29 @@ export function Water() {
         <div className="two">
           <Panel>
             <div className="stack items-center">
-              <div className="w-full flex justify-center waterHero">
-                <Glass value={total} target={target} />
-              </div>
-              <h2>
-                {water.length
-                  ? pretty(total) + ' ml · ' + Number((total / 1000).toFixed(3)) + ' L'
-                  : 'No water logged'}
-              </h2>
+              {period === 'Today' && (
+                <div className="w-full flex justify-center waterHero">
+                  <Glass value={total} target={target} />
+                </div>
+              )}
+              {yearly ? (
+                <h2>{loggedDays ? pretty(total / loggedDays) + ' ml per logged day' : 'No water logged'}</h2>
+              ) : (
+                <h2>
+                  {water.length
+                    ? pretty(total) + ' ml · ' + Number((total / 1000).toFixed(3)) + ' L'
+                    : 'No water logged'}
+                </h2>
+              )}
               <p>
-                {target
-                  ? 'Target ' +
-                    pretty(target) +
-                    ' ml · ' +
-                    (water.length ? percent(ratio(total, target)) : '—')
-                  : 'No target set'}
+                {yearly
+                  ? loggedDays + ' days logged'
+                  : target
+                    ? 'Target ' +
+                      pretty(target) +
+                      ' ml · ' +
+                      (water.length ? percent(ratio(total, target)) : '—')
+                    : 'No target set'}
               </p>
               <div className="actions">
                 {[250, 500].map((amount) => (

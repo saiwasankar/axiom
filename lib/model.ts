@@ -61,7 +61,7 @@ export const cards = [
   'Finance',
 ] as const
 export type CardName = (typeof cards)[number]
-export const periods = ['Today', 'Weekly', 'Monthly', '3 Months', '6 Months', 'Yearly'] as const
+export const periods = ['Today', 'Weekly', 'Monthly', '3 Months', 'Yearly'] as const
 export type Period = (typeof periods)[number]
 export const metrics = {
   workout: 'Workouts',
@@ -123,6 +123,7 @@ export const entrySchema = z
     amount: num.optional(),
     target: num.positive().optional(),
     end: day.optional(),
+    paceStart: day.optional(),
     parent: z.uuid().optional(),
     related: z.uuid().optional(),
     metric: z.enum(Object.keys(metrics) as Metric[]).optional(),

@@ -15,7 +15,7 @@ import {
 import { fmt } from '@/lib/dates'
 import { pretty } from '@/lib/engine'
 import { Empty } from './ui'
-export const colors = ['#8ab4f8', '#a78bfa', '#81c995', '#ffbd85', '#f88dc0', '#69d5dc', '#dfcf8a']
+export const colors = ['var(--blue)', 'var(--purple)', '#81c995', '#ffbd85', '#f88dc0', '#69d5dc', '#dfcf8a']
 export function Trend({
   data,
   line = false,
@@ -28,20 +28,20 @@ export function Trend({
   if (!data.some((x) => x.value != null)) return <Empty>No measurements in this period.</Empty>
   const axes = (
     <>
-      <CartesianGrid vertical={false} stroke="#292f40" />
+      <CartesianGrid vertical={false} stroke="var(--line)" />
       <XAxis
         dataKey="day"
         tickFormatter={(d) => fmt(d)}
         tick={{ fontSize: 10 }}
-        stroke="#909bb5"
+        stroke="var(--sub)"
         minTickGap={22}
         axisLine={false}
         tickLine={false}
       />
-      <YAxis width={44} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} stroke="#909bb5" />
+      <YAxis width={44} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} stroke="var(--sub)" />
       <Tooltip
         cursor={{ fill: '#38436833' }}
-        contentStyle={{ background: '#171d29', border: '1px solid #323a4d', borderRadius: 12 }}
+        contentStyle={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 12 }}
       />
     </>
   )
@@ -89,7 +89,7 @@ export function Distribution({ values }: { values: Record<string, number> }) {
           dataKey="value"
           innerRadius={54}
           outerRadius={80}
-          stroke="#151924"
+          stroke="var(--card)"
           strokeWidth={3}
           isAnimationActive={false}
         >

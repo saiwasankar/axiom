@@ -102,7 +102,7 @@ function Schedule({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }
   )
 }
 export function Setup() {
-  const { prefs, update, show, day } = useApp()
+  const { prefs, update, show, day, today } = useApp()
   const [p, set] = useState(prefs),
     [step, next] = useState(0),
     [s, change] = useState<Record<string, string>>({})
@@ -132,6 +132,8 @@ export function Setup() {
         make('goal', year + '-01-01', {
           title: s.goal,
           target: Number(s.target),
+          tags: 'Annual goal',
+          paceStart: today.startsWith(String(year)) ? today : undefined,
           metric: (s.metric || 'manual') as Entry['metric'],
           category: 'Numerical',
           end: year + '-12-31',
@@ -174,8 +176,7 @@ export function Setup() {
                 <option value="manual">Manual units</option>
                 <option value="workout">Workouts</option>
                 <option value="study">Study minutes</option>
-                <option value="habit">Habit check-ins</option>
-                <option value="task">Completed tasks</option>
+                <option value="academic">Academic items done</option>
               </select>
             </Field>
             {field('Target units', 'target', 'number')}

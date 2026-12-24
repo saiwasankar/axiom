@@ -13,7 +13,6 @@ const loading = () => <p className="empty">Loading…</p>
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
-const TodoDock = dynamic(() => import('@/components/TodoDock'))
 const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 export default function App() {
@@ -91,6 +90,7 @@ function Workspace() {
     fromHash()
     const remembered = localStorage.getItem('p27.range') as Period
     if (periods.includes(remembered)) setPeriod(remembered)
+    else if (remembered) localStorage.removeItem('p27.range')
     readData()
       .then((s) => {
         snap.current = s
@@ -207,7 +207,14 @@ function Workspace() {
     save(...all.filter((x) => ids.has(x.id)).map((x) => ({ ...x, deleted })))
   }
   const edit: Store['edit'] = (kind, fields = {}) =>
-    show({ view: 'edit', item: make(kind, actual, { title: '', time, ...fields }) })
+    show({
+      view: 'edit',
+      item: make(kind, kind === 'goal' && period === 'Yearly' ? range[0] : actual, {
+        title: '',
+        time,
+        ...fields,
+      }),
+    })
   const toggle: Store['toggle'] = (r, step) => {
     const done = completed(rows, r, step)
     if (done) remove(done)
@@ -271,7 +278,6 @@ function Workspace() {
               <Views />
             )}
           </motion.div>
-          <TodoDock />
         </Shell>
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (

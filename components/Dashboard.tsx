@@ -35,6 +35,9 @@ import {
   duration,
 } from '@/lib/engine'
 import { fmt, diff, add, span } from '@/lib/dates'
+import { AnnualDashboard } from './AnnualDashboard'
+import { annualGoals } from '@/lib/annual'
+import { WeekStrip } from './WeekStrip'
 import { Insight } from './Insight'
 export function Glass({ value, target }: { value: number; target?: number }) {
   const id = useId(),
@@ -192,7 +195,8 @@ function Capture({ journal = false }: { journal?: boolean }) {
   )
 }
 export function Dashboard() {
-  const { prefs, show } = useApp()
+  const { prefs, show, period, day } = useApp()
+  if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
   const visible = prefs.order.filter((c) => !prefs.hidden.includes(c))
   return (
     <div className="bento">
@@ -221,7 +225,8 @@ function Tile({ name }: { name: CardName }) {
   const focus = day > today ? today : day
   function content() {
     if (name === 'Daily progress') {
-      const data = score(rows, prefs, range),
+      if (single) return <WeekStrip />
+      const data = score(rows, prefs, [range[0], range[1] < today ? range[1] : today]),
         run = streak(rows, focus)
       const [start, end] = span(day, 'Monthly')
       return (
@@ -262,7 +267,8 @@ function Tile({ name }: { name: CardName }) {
       return (
         <>
           <div className="sleepNum">
-            {list.length ? pretty(sum(list)) : '—'} <small>h</small>
+            {list.length ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) : '—'}{' '}
+            <small>{single ? 'h' : 'h / night'}</small>
             <button onClick={() => edit('sleep')}>+ Log sleep</button>
           </div>
           <div className="nightBars">
@@ -397,7 +403,7 @@ function Tile({ name }: { name: CardName }) {
       )
     }
     if (name === 'Yearly goals') {
-      const goals = kind(rows, 'goal').filter((r) => !r.parent && r.day <= range[1] && r.end! >= range[0])
+      const goals = annualGoals(rows, day)
       return goals.length ? (
         goals.slice(0, 3).map((g) => {
           const v = goalStats(g, rows, prefs, focus).pct

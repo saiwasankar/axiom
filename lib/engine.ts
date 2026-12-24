@@ -124,9 +124,11 @@ export function contributions(g: Entry, rows: Entry[], range: Range) {
   })
 }
 export function goalStats(g: Entry, rows: Entry[], prefs: Prefs, at: string, seen = new Set<string>()) {
-  const end = g.end!,
-    target = g.target!,
-    calendar = days(g.day, end)
+  const end = g.end!
+  const target = g.target!
+  // A goal accepted midyear can count previous logs without retroactive deadlines.
+  const paceStart = g.paceStart && between(g.paceStart, [g.day, end]) ? g.paceStart : g.day
+  const calendar = days(paceStart, end)
   const available = calendar.filter(
     (d) =>
       !prefs.holidays.includes(d) &&
@@ -150,7 +152,14 @@ export function goalStats(g: Entry, rows: Entry[], prefs: Prefs, at: string, see
   }
   const remaining = Math.max(0, target - done),
     remainingDays = Math.max(0, diff(at < g.day ? g.day : at, end) + 1)
-  const expected = (target * elapsed) / (available.length || 1)
+  const baseline =
+    paceStart === g.day
+      ? 0
+      : sum(
+          doneRows.filter((r) => r.day < paceStart),
+          value,
+        )
+  const expected = baseline + ((target - baseline) * elapsed) / (available.length || 1)
   const status =
     done >= target
       ? 'Complete'
@@ -168,7 +177,10 @@ export function goalStats(g: Entry, rows: Entry[], prefs: Prefs, at: string, see
   const pace = remainingDays && left ? (remaining * 7) / remainingDays : undefined
   const nextWeek = available.filter((d) => d >= at && d <= add(at, 6)).length
   const nextShare = left ? (remaining * nextWeek) / left : 0
-  const forecast = done > 0 && elapsed ? Math.round((done * available.length) / elapsed) : undefined
+  const forecast =
+    done > baseline && elapsed
+      ? Math.round(baseline + ((done - baseline) * available.length) / elapsed)
+      : undefined
   return {
     done,
     target,

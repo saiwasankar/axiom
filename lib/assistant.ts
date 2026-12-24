@@ -21,6 +21,7 @@ export const answerSchema = z.object({
           .optional(),
         amount: z.number().positive().optional(),
         category: z.string().optional(),
+        metric: z.enum(['workout', 'study', 'academic', 'manual']).optional(),
         calories: z.number().nonnegative().optional(),
         protein: z.number().nonnegative().optional(),
         carbs: z.number().nonnegative().optional(),

@@ -4,6 +4,7 @@ import { useApp, Head, Button, Panel } from './ui'
 import { cloud } from '@/lib/storage'
 import { Entry, make, labels } from '@/lib/model'
 import { kind, score, activity, percent, goalStats, occurrences, completed, sum } from '@/lib/engine'
+import { annualGoals, yearCutoff } from '@/lib/annual'
 import { span, between } from '@/lib/dates'
 import { requestAssistant } from '@/lib/provider'
 import { parseCommand } from '@/lib/assistant'
@@ -15,20 +16,21 @@ export default function Assistant() {
     [items, propose] = useState<Entry[]>([]),
     [online, toggle] = useState(false)
   async function ask() {
-    const period = /month/i.test(q)
-      ? span(day, 'Monthly')
-      : /week/i.test(q)
-        ? span(day, 'Weekly')
-        : /today/i.test(q)
-          ? span(today, 'Today')
-          : range
+    const period = /year|annual/i.test(q)
+      ? span(day, 'Yearly')
+      : /month/i.test(q)
+        ? span(day, 'Monthly')
+        : /week/i.test(q)
+          ? span(day, 'Weekly')
+          : /today/i.test(q)
+            ? span(today, 'Today')
+            : range
     const subset = rows.filter((x) => between(x.day, period))
-    const goals = kind(rows, 'goal')
-      .filter((g) => !g.parent)
-      .map((g) => {
-        const s = goalStats(g, rows, prefs, today)
-        return g.title + ' ' + s.pct + '% ' + s.status
-      })
+    const goals = annualGoals(rows, day).map((g) => {
+      const s = goalStats(g, rows, prefs, yearCutoff(day, today))
+      return g.title + ' ' + s.pct + '% ' + s.status
+    })
+    const annual = period[0].endsWith('-01-01') && period[1].endsWith('-12-31')
     const todos = occurrences(
       rows.filter((x) => ['task', 'habit'].includes(x.kind)),
       period,
@@ -44,21 +46,28 @@ export default function Assistant() {
     const open = todos
       .filter((x) => x.kind === 'task' && !completed(rows, x))
       .sort((a, b) => Number(b.priority === 'High') - Number(a.priority === 'High'))
-    const summary = [
-      period.join(' to '),
-      'Completion ' + percent(score(rows, prefs, period).value),
-      'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
-      'Workouts ' + (kind(subset, 'workout').length || '—'),
-      'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
-      'Water ml ' + (sum(kind(subset, 'water')) || '—'),
-      'Habit check-ins ' + (habits.join(', ') || '—'),
-      'Annual goals ' + (goals.join(', ') || '—'),
-      'Open tasks by priority ' +
-        (open
-          .slice(0, 8)
-          .map((x) => x.title)
-          .join(', ') || '—'),
-    ].join('\n')
+    const summary = annual
+      ? [
+          period[0].slice(0, 4) + ' annual goals',
+          ...(goals.length
+            ? goals
+            : ['No annual goals yet. Open Yearly on the dashboard to review suggestions.']),
+        ].join('\n')
+      : [
+          period.join(' to '),
+          'Completion ' + percent(score(rows, prefs, period).value),
+          'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
+          'Workouts ' + (kind(subset, 'workout').length || '—'),
+          'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
+          'Water ml ' + (sum(kind(subset, 'water')) || '—'),
+          'Habit check-ins ' + (habits.join(', ') || '—'),
+          'Annual goals ' + (goals.join(', ') || '—'),
+          'Open tasks by priority ' +
+            (open
+              .slice(0, 8)
+              .map((x) => x.title)
+              .join(', ') || '—'),
+        ].join('\n')
     sessionStorage.removeItem('meal-draft')
     propose([])
     if (!online) {
@@ -84,7 +93,7 @@ export default function Assistant() {
             ...(kind === 'meal'
               ? { source: 'Estimate • AI provider, unverified portion and nutrition values', servings: 1 }
               : kind === 'goal'
-                ? { metric: 'manual' as const }
+                ? { metric: fields.metric || ('manual' as const) }
                 : {}),
           }),
         ),

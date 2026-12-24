@@ -1,21 +1,23 @@
 import { useApp, Head, Stats, Panel, Meter } from './ui'
+import { annualGoals, yearCutoff } from '@/lib/annual'
 import { Trend } from './Charts'
 import { span, days, monday, shift } from '@/lib/dates'
-import { score, activity, streak, percent, ratio, kind, goalStats } from '@/lib/engine'
+import { score, activity, streak, percent, ratio, goalStats } from '@/lib/engine'
 export default function Analytics() {
   const { rows, day, today, range, prefs, page, period } = useApp()
   const logs = rows.filter(activity),
     dates = new Set(logs.map((x) => x.day)),
     run = streak(rows, day > today ? today : day)
-  const s = score(rows, prefs, range)
+  const elapsedEnd = range[1] < today ? range[1] : today
+  const s = score(rows, prefs, [range[0], elapsedEnd])
   function comparison(p: 'Weekly' | 'Monthly') {
     const count = (d: string) => days(...span(d, p)).filter((x) => dates.has(x)).length || '—'
     return count(day) + ' / ' + count(shift(day, p, -1))
   }
   const year = span(day, 'Yearly'),
     yearDays = days(...year)
-  const goals = kind(rows, 'goal').filter((x) => !x.parent && x.day <= year[1] && x.end! >= year[0])
-  const stats = goals.map((x) => goalStats(x, rows, prefs, day > today ? today : day))
+  const goals = annualGoals(rows, day)
+  const stats = goals.map((x) => goalStats(x, rows, prefs, yearCutoff(day, today)))
   const periodDays = days(range[0], range[1] < today ? range[1] : today),
     active = periodDays.filter((d) => dates.has(d)).length
   if (page === 'Leaderboard')
@@ -51,7 +53,12 @@ export default function Analytics() {
       <div className="stack">
         <Stats
           items={[
-            ['Completion', percent(s.value)],
+            period === 'Yearly'
+              ? [
+                  'Annual goals',
+                  stats.length ? stats.filter((g) => g.pct === 100).length + ' / ' + stats.length : '—',
+                ]
+              : ['Completion', percent(s.value)],
             ['Current streak', run.current || '—'],
             ['Best streak', run.best || '—'],
             ['Active days', active || '—'],
@@ -61,7 +68,10 @@ export default function Analytics() {
           <Panel title="Daily completion · %">
             <Trend
               line
-              data={days(...chart).map((d) => ({ day: d, value: score(rows, prefs, [d, d]).value ?? null }))}
+              data={days(...chart).map((d) => ({
+                day: d,
+                value: d > today ? null : (score(rows, prefs, [d, d]).value ?? null),
+              }))}
             />
           </Panel>
           <Panel title="Completion rates">
@@ -105,8 +115,10 @@ export default function Analytics() {
                           d < year[0]
                             ? 'transparent'
                             : n
-                              ? 'rgba(126,174,255,' + Math.min(1, 0.25 + n * 0.15) + ')'
-                              : '#272d39',
+                              ? 'color-mix(in srgb, var(--blue) ' +
+                                Math.min(100, 25 + n * 15) +
+                                '%, transparent)'
+                              : 'var(--muted-cell)',
                         borderRadius: 3,
                       }}
                     />

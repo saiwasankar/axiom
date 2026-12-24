@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { make, initial } from '../lib/model'
 import { span, local } from '../lib/dates'
+import { annualGoals, annualPlan, yearCutoff } from '../lib/annual'
 import { occurrences, score, goalStats, volume, chartSeries, sum, streak } from '../lib/engine'
 import { parseCommand } from '../lib/assistant'
 import { estimate } from '../lib/food'
@@ -9,7 +10,7 @@ test('IST boundaries, Monday weeks, month and year transitions', () => {
   assert.equal(local('Asia/Kolkata', new Date('2026-12-31T18:30:00Z')).day, '2027-01-01')
   assert.deepEqual(span('2027-01-01', 'Weekly'), ['2026-12-28', '2027-01-03'])
   assert.deepEqual(span('2028-02-29', '3 Months'), ['2027-12-01', '2028-02-29'])
-  assert.deepEqual(span('2027-04-16', '6 Months'), ['2026-11-01', '2027-04-30'])
+  assert.deepEqual(span('2027-04-16', '3 Months'), ['2027-02-01', '2027-04-30'])
   assert.deepEqual(span('2027-05-09', 'Monthly'), ['2027-05-01', '2027-05-31'])
   assert.deepEqual(span('2027-05-09', 'Yearly'), ['2027-01-01', '2027-12-31'])
 })
@@ -62,4 +63,41 @@ test('nested goals roll up once, even with duplicate activity references', () =>
   const log = make('progress', day, { parent: child.id, amount: 24 })
   assert.equal(goalStats(g, [g, child, log, log], initial, day).pct, 12)
   assert.equal(goalStats({ ...g, metric: 'children', target: 1 }, [g, child, log], initial, day).pct, 100)
+})
+
+test('annual review admits only annual outcomes and respects the calendar year', () => {
+  const start = '2027-01-01',
+    end = '2027-12-31'
+  const training = make('goal', start, { end, target: 100, metric: 'workout' })
+  const records = [
+    training,
+    ...(['water', 'sleep', 'habit', 'journal', 'meal', 'task'] as const).map((metric) =>
+      make('goal', start, { end, target: 30, metric, tags: 'Annual goal' }),
+    ),
+    make('goal', start, { end, metric: 'study', target: 90, tags: 'Daily action' }),
+    make('goal', start, { end, metric: 'manual', target: 1, tags: 'Monthly goal' }),
+    make('goal', start, { end, metric: 'study', target: 100, parent: training.id }),
+    make('goal', '2026-01-01', { end: '2026-12-31', metric: 'manual', target: 1 }),
+    make('water', start, { amount: 500 }),
+    make('sleep', start, { amount: 8 }),
+  ]
+  assert.deepEqual(annualGoals(records, start), [training])
+  assert.equal(yearCutoff(start, '2028-01-01'), end)
+  assert.equal(yearCutoff(start, '2027-09-01'), '2027-09-01')
+  assert.deepEqual(annualPlan(records, start, end).totals, { workout: 0, study: 0, academic: 0 })
+  assert.equal(annualPlan(records, '2028-01-01', start).remaining, 366)
+})
+test('midyear pacing credits previous sessions without retroactive missed workouts', () => {
+  const goal = make('goal', '2027-01-01', {
+    paceStart: '2027-12-20',
+    end: '2027-12-31',
+    target: 4,
+    metric: 'workout',
+  })
+  const rows = [make('workout', '2027-08-01')]
+  const accepted = goalStats(goal, rows, initial, '2027-12-20')
+  assert.equal(accepted.done, 1)
+  assert.equal(accepted.status, 'On track')
+  assert.equal(accepted.forecast, undefined)
+  assert.equal(goalStats(goal, rows, initial, '2027-12-30').status, 'Behind')
 })
