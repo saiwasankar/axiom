@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useApp, Head, Panel, Button, Pop, Field } from './ui'
 import { type Prefs, type Entry, type Data, make, dataSchema, isFinance } from '@/lib/model'
 import { cloud, download, pinHash } from '@/lib/storage'
+import { local } from '@/lib/dates'
+import { monthlyGoal } from '@/lib/chat-goals'
 import { Targets } from './Editor'
 import { LayoutPicker } from './LayoutPicker'
 function Basics({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }) {
@@ -102,16 +104,22 @@ function Schedule({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }
   )
 }
 export function Setup() {
-  const { prefs, update, show, day, today } = useApp()
+  const { prefs, update, show } = useApp()
   const [p, set] = useState(prefs),
     [step, next] = useState(0),
-    [s, change] = useState<Record<string, string>>({})
+    [s, change] = useState<Record<string, string>>({}),
+    [error, setError] = useState('')
+  const { day: today } = local(p.zone)
+  const year = Number(today.slice(0, 4))
   const patch = (x: Partial<Prefs>) => set({ ...p, ...x })
   const field = (label: string, key: string, type = 'text') => (
     <Field label={label}>
       <input
         type={type}
-        min="1"
+        min=".01"
+        max={type === 'number' ? 1e10 : undefined}
+        step="any"
+        maxLength={type === 'text' ? 1000 : undefined}
         value={s[key] || ''}
         onChange={(e) => change({ ...s, [key]: e.target.value })}
       />
@@ -126,29 +134,32 @@ export function Setup() {
   ]
   function finish() {
     const logs: Entry[] = []
-    const year = Math.max(2027, Number(day.slice(0, 4)))
     if (s.goal?.trim() && Number(s.target) > 0)
       logs.push(
         make('goal', year + '-01-01', {
-          title: s.goal,
+          title: s.goal.trim(),
           target: Number(s.target),
           tags: 'Annual goal',
-          paceStart: today.startsWith(String(year)) ? today : undefined,
+          paceStart: today,
           metric: (s.metric || 'manual') as Entry['metric'],
           category: 'Numerical',
           end: year + '-12-31',
         }),
       )
-    for (const key of ['habit', 'subject'] as const)
+    if (s.monthly?.trim() && Number(s.monthTarget) > 0)
+      logs.push(monthlyGoal(s.monthly.trim(), Number(s.monthTarget), today, s.monthUnit?.trim()))
+    for (const key of ['habit', 'subject', 'task'] as const)
       s[key]
         ?.split(',')
         .map((x) => x.trim())
         .filter(Boolean)
         .forEach((title) =>
-          logs.push(make(key, day, { title, repeat: key === 'habit' ? 'Daily' : undefined })),
+          logs.push(make(key, today, { title, repeat: key === 'habit' ? 'Daily' : undefined })),
         )
-    if (Number(s.budget) > 0) logs.push(make('budget', day, { title: 'Overall', amount: Number(s.budget) }))
-    update({ ...p, setup: true }, logs)
+    if (Number(s.budget) > 0) logs.push(make('budget', today, { title: 'Overall', amount: Number(s.budget) }))
+    const validation = dataSchema.safeParse({ prefs: { ...p, setup: true }, records: logs })
+    if (!validation.success) return setError(validation.error.issues[0].message)
+    update(validation.data.prefs, validation.data.records)
     show(null)
   }
   return (
@@ -158,19 +169,29 @@ export function Setup() {
         onSubmit={(e) => {
           e.preventDefault()
           if (!p.name.trim()) return
-          if (step === 1 && !!s.goal?.trim() !== Number(s.target) > 0) {
-            alert('Enter both the annual goal and its target, or leave both blank.')
+          setError('')
+          if (
+            step === 1 &&
+            (Boolean(s.goal?.trim()) !== Number(s.target) > 0 ||
+              Boolean(s.monthly?.trim()) !== Number(s.monthTarget) > 0)
+          ) {
+            setError('Enter a name and target for each goal you want to create.')
             return
           }
           if (step === 4) finish()
           else next(step + 1)
         }}
       >
-        <small>Step {step + 1} of 5 · Configure later in Settings</small>
+        <small>Step {step + 1} of 5 · Goals, trackers and tasks are created when you finish.</small>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         {step === 0 && <Basics p={p} patch={patch} />}
         {step === 1 && (
           <>
-            {field('Annual goal for ' + Math.max(2027, Number(day.slice(0, 4))), 'goal')}
+            {field('Annual goal for ' + year, 'goal')}
             <Field label="Measure">
               <select value={s.metric || 'manual'} onChange={(e) => change({ ...s, metric: e.target.value })}>
                 <option value="manual">Manual units</option>
@@ -180,6 +201,10 @@ export function Setup() {
               </select>
             </Field>
             {field('Target units', 'target', 'number')}
+            {field('Goal for the next month', 'monthly')}
+            {field('Monthly target amount', 'monthTarget', 'number')}
+            {field('Monthly target unit (optional)', 'monthUnit')}
+            {field('First tasks, comma separated', 'task')}
             {field('Study subjects, comma separated', 'subject')}
             {field('Daily habits, comma separated', 'habit')}
             {field('Monthly budget (' + p.currency + ')', 'budget', 'number')}

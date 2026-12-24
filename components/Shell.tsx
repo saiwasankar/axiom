@@ -111,7 +111,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ].map(([title, start, end]) => (
             <div key={title}>
               <h5>{title}</h5>
-              {routes.slice(+start, +end).map(navItem)}
+              {routes
+                .slice(+start, +end)
+                .filter((p) => p !== 'AI Assistant')
+                .map(navItem)}
+              {title === 'Workspace' && navItem('AI Assistant')}
             </div>
           ))}
         </nav>
@@ -216,6 +220,14 @@ function Hero() {
   const h = Number(time.slice(0, 2))
   return (
     <section className="hero axIntro">
+      <div className="skyFlock" aria-hidden="true">
+        {[0, 1, 2, 3].map((bird) => (
+          <svg key={bird} viewBox="0 0 24 14">
+            <path d="M12 9Q8 3 0 5Q7 5 11 11L14 10Z" />
+            <path d="M12 9Q16 3 24 5Q17 5 13 11L10 10Z" />
+          </svg>
+        ))}
+      </div>
       <div className="heroDate">
         <label>
           <CalendarDays size={15} />

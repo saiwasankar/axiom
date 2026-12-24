@@ -7,6 +7,7 @@ import { kind, score, activity, percent, goalStats, occurrences, completed, sum 
 import { annualGoals, yearCutoff } from '@/lib/annual'
 import { span, between } from '@/lib/dates'
 import { requestAssistant } from '@/lib/provider'
+import { useChatActions } from './useChatActions'
 import { parseCommand } from '@/lib/assistant'
 export default function Assistant() {
   const { rows, prefs, range, day, today, show, data } = useApp()
@@ -15,7 +16,17 @@ export default function Assistant() {
     [busy, wait] = useState(false),
     [items, propose] = useState<Entry[]>([]),
     [online, toggle] = useState(false)
+  const runAction = useChatActions()
+  const [sent, setSent] = useState('')
   async function ask() {
+    setSent(q)
+    const result = runAction(q)
+    if (result) {
+      propose([])
+      reply(result)
+      set('')
+      return
+    }
     const period = /year|annual/i.test(q)
       ? span(day, 'Yearly')
       : /month/i.test(q)
@@ -131,6 +142,8 @@ export default function Assistant() {
           )}
           <div className="actions">
             {[
+              'Add task: Review notes tomorrow',
+              'Make my muscle gain target to 2kg in one month',
               'How consistent was I this month?',
               'Create a study plan for next week',
               'Add 500 ml of water',
@@ -141,9 +154,19 @@ export default function Assistant() {
               </Button>
             ))}
           </div>
+          <p>
+            Send a task command or a monthly target to save it directly. Other suggestions stay in review.
+          </p>
           <textarea
+            aria-label="Message to assistant"
             value={q}
             onChange={(e) => set(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && q.trim() && !busy) {
+                e.preventDefault()
+                void ask()
+              }
+            }}
             placeholder="What would you like to review or log?"
             maxLength={2000}
           />
@@ -151,7 +174,12 @@ export default function Assistant() {
             {busy ? 'Thinking…' : online ? 'Ask AI' : 'Run locally'}
             <ArrowRight />
           </Button>
-          {answer && <p className="whitespace-pre-line">{answer}</p>}
+          {answer && (
+            <div className="stack" role="status">
+              <strong>{sent}</strong>
+              <p className="whitespace-pre-line">{answer}</p>
+            </div>
+          )}
           {items.map((r) => {
             const saved = data.records.some((x) => x.id === r.id)
             return (

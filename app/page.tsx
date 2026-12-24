@@ -26,7 +26,7 @@ export default function App() {
       return
     }
     if (!cloud) {
-      setUser('device')
+      setUser(localStorage.getItem('axiom.device-access') ? 'device' : '')
       return
     }
     const { data } = cloud.auth.onAuthStateChange((_, s) => setUser(s?.user.id || ''))
@@ -34,37 +34,96 @@ export default function App() {
   }, [])
   if (error) return <p className="center">{error}</p>
   if (user === null) return <p className="center">Opening AXIOM…</p>
-  return user ? <Workspace key={user} /> : <Auth />
-}
-function Auth() {
-  const [signup, setSignup] = useState(false),
-    [msg, setMsg] = useState('')
-  return (
-    <div className="center">
-      <form
-        className="panel stack"
-        onSubmit={async (e) => {
-          e.preventDefault()
-          const form = new FormData(e.currentTarget)
-          const auth = { email: String(form.get('email')), password: String(form.get('password')) }
-          setMsg('Connecting…')
-          const { error } = await (signup ? cloud!.auth.signUp(auth) : cloud!.auth.signInWithPassword(auth))
-          setMsg(error?.message || 'Check your email to confirm your account.')
-        }}
-      >
-        <h1>AXIOM</h1>
-        <input name="email" required type="email" placeholder="Email" />
-        <input name="password" required type="password" placeholder="Password" minLength={8} />
-        <Button type="submit">{signup ? 'Create account' : 'Sign in'}</Button>
-        <Button variant="ghost" onClick={() => setSignup(!signup)}>
-          {signup ? 'Back to sign in' : 'Create an account'}
-        </Button>
-        {msg && <p>{msg}</p>}
-      </form>
-    </div>
+  return user ? (
+    <Workspace key={user} autoSetup={!!cloud || sessionStorage.getItem('axiom.first-setup') === 'true'} />
+  ) : (
+    <Auth
+      onDeviceAccess={() => {
+        localStorage.setItem('axiom.device-access', 'true')
+        sessionStorage.setItem('axiom.first-setup', 'true')
+        setUser('device')
+      }}
+    />
   )
 }
-function Workspace() {
+function Auth({ onDeviceAccess }: { onDeviceAccess: () => void }) {
+  const [signup, setSignup] = useState(false),
+    [msg, setMsg] = useState(''),
+    [busy, setBusy] = useState(false)
+  return (
+    <main className="accessPage">
+      <div className="accessArt" aria-hidden="true" />
+      <form
+        className="panel stack accessForm"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          if (!cloud) return onDeviceAccess()
+          const form = new FormData(e.currentTarget)
+          const credentials = {
+            email: String(form.get('email')).trim(),
+            password: String(form.get('password')),
+          }
+          setBusy(true)
+          setMsg('')
+          try {
+            const { data, error } = await (signup
+              ? cloud.auth.signUp(credentials)
+              : cloud.auth.signInWithPassword(credentials))
+            if (error) setMsg(error.message)
+            else if (!data.session) setMsg('Check your email to confirm your account, then sign in.')
+          } catch {
+            setMsg('Could not reach the sign-in service. Please try again.')
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        <img src="/icon.svg" alt="" width="36" height="36" />
+        <h1>AXIOM</h1>
+        {cloud ? (
+          <>
+            <h2>{signup ? 'Create your account' : 'Sign in to your workspace'}</h2>
+            <label className="field">
+              Email
+              <input name="email" required type="email" autoComplete="email" />
+            </label>
+            <label className="field">
+              Password
+              <input
+                name="password"
+                required
+                type="password"
+                minLength={signup ? 8 : undefined}
+                autoComplete={signup ? 'new-password' : 'current-password'}
+              />
+            </label>
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Connecting…' : signup ? 'Create account' : 'Sign in'}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setSignup(!signup)
+                setMsg('')
+              }}
+            >
+              {signup ? 'Back to sign in' : 'Create an account'}
+            </Button>
+          </>
+        ) : (
+          <>
+            <h2>Your workspace</h2>
+            <p>Continue on this device. Account sign-in is available when Supabase is configured.</p>
+            <Button type="submit">Continue on this device</Button>
+          </>
+        )}
+        {msg && <p role="status">{msg}</p>}
+      </form>
+    </main>
+  )
+}
+function Workspace({ autoSetup }: { autoSetup: boolean }) {
   const snap = useRef({ data: empty, revision: 0 })
   const [data, setData] = useState<Data | null>(null),
     [problem, setProblem] = useState(''),
@@ -95,6 +154,7 @@ function Workspace() {
       .then((s) => {
         snap.current = s
         setData(s.data)
+        if (autoSetup && !s.data.prefs.setup) show({ view: 'setup' })
       })
       .catch((e) => setProblem(e.message))
     const interval = setInterval(() => setNow(new Date()), 15000)
@@ -125,6 +185,9 @@ function Workspace() {
       document.removeEventListener('visibilitychange', lock)
     }
   }, [])
+  useEffect(() => {
+    if (data?.prefs.setup) sessionStorage.removeItem('axiom.first-setup')
+  }, [data?.prefs.setup])
   useEffect(() => {
     if (toast) {
       const id = setTimeout(() => message(''), 3000)

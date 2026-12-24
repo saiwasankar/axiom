@@ -351,6 +351,13 @@ function Tile({ name }: { name: CardName }) {
             </div>
             {water ? (
               <Glass value={total} target={(prefs.water || 0) * count} />
+            ) : k === 'study' ? (
+              <span className="metricIcon studyBook" aria-hidden="true">
+                <BookOpen />
+                <svg viewBox="0 0 24 24" className="turningPage">
+                  <path d="M12 7 Q14 2 21 2 L21 17 Q14 17 12 21 Z" />
+                </svg>
+              </span>
             ) : (
               <I className="metricIcon" />
             )}
