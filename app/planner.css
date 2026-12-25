@@ -26,7 +26,7 @@
   --muted-cell: #22394a;
   --g: linear-gradient(120deg, #80d5c0, #95cefa);
   body:before {
-    background: radial-gradient(ellipse at 85% 12%, #17465188, transparent 65%);
+    background: radial-gradient(ellipse at 83% 6%, #24645375, transparent 64%);
   }
   .btn.primary,
   .tabs button[aria-pressed='true'] {
@@ -1313,35 +1313,6 @@
   margin-inline: auto;
 }
 
-:root[data-theme='aurora'] {
-  --aurora-hue: 0deg;
-  --aurora-glow: #246453;
-
-  &[data-aurora-palette='violet'] {
-    --aurora-hue: 88deg;
-    --aurora-glow: #614482;
-    --blue: #c9bbfb;
-    --progress: #343254;
-    --g: linear-gradient(120deg, #9a7ed6, #95b4e7);
-  }
-
-  &[data-aurora-palette='blue'] {
-    --aurora-hue: 49deg;
-    --aurora-glow: #2c558c;
-    --blue: #a5cdfc;
-    --progress: #244764;
-    --g: linear-gradient(120deg, #79aee8, #9abdff);
-  }
-
-  body::before {
-    background: radial-gradient(
-      ellipse at 83% 6%,
-      color-mix(in srgb, var(--aurora-glow) 46%, transparent),
-      transparent 64%
-    );
-  }
-}
-
 :root:is([data-theme='aurora'], [data-theme='alpine'], :not([data-theme])) {
   .shell:has(.axIntro, .yearOverview) {
     position: relative;
@@ -1358,7 +1329,6 @@
     aspect-ratio: 4.5;
     background: var(--scene) right var(--scene-y) / 100% 304% no-repeat;
     opacity: var(--scene-opacity, 0.48);
-    filter: hue-rotate(var(--aurora-hue, 0deg));
     mask-image:
       linear-gradient(to right, transparent, #000 43%, #000 77%, transparent),
       linear-gradient(to bottom, transparent, #000 20%, #000 68%, transparent);

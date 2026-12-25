@@ -19,19 +19,6 @@ const Assistant = dynamic(() => import('@/components/Assistant'), { loading })
 const YearPlan = dynamic(() => import('@/components/YearPlan'))
 const slug = (p: Page) => p.toLowerCase().replaceAll(' & ', '-').replaceAll(' ', '-')
 const localSessionKey = 'axiom.local-session'
-const auroraPalettes = ['teal', 'violet', 'blue'] as const
-
-function applyAuroraPalette(newLogin = false) {
-  const key = 'axiom.aurora-palette'
-  const previous = auroraPalettes.findIndex((palette) => palette === localStorage.getItem(key))
-  const active = auroraPalettes.find((palette) => palette === sessionStorage.getItem(key))
-  const palette = newLogin
-    ? auroraPalettes[(previous + 1) % auroraPalettes.length]
-    : (active ?? auroraPalettes[Math.max(previous, 0)])
-  document.documentElement.dataset.auroraPalette = palette
-  sessionStorage.setItem(key, palette)
-  if (newLogin || previous < 0) localStorage.setItem(key, palette)
-}
 
 export default function App() {
   const [user, setUser] = useState<string | null>(null),
@@ -45,19 +32,12 @@ export default function App() {
     }
     if (!cloud) {
       const localSession = sessionStorage.getItem(localSessionKey) === 'true'
-      if (localSession) applyAuroraPalette()
       setUser(localSession ? 'device' : '')
       return
     }
-    let previousAccount: string | null = null
-    const { data } = cloud.auth.onAuthStateChange((event, session) => {
+    const { data } = cloud.auth.onAuthStateChange((_event, session) => {
       const account = session?.user
-      const accountId = account?.email && account.email_confirmed_at ? account.id : ''
-      if (accountId) {
-        applyAuroraPalette(event === 'SIGNED_IN' && previousAccount !== null && accountId !== previousAccount)
-      }
-      previousAccount = accountId
-      setUser(accountId)
+      setUser(account?.email && account.email_confirmed_at ? account.id : '')
     })
     return () => data.subscription.unsubscribe()
   }, [])
@@ -69,7 +49,6 @@ export default function App() {
     <EmailLogin
       onLocalContinue={() => {
         if (cloud || misconfigured) return
-        applyAuroraPalette(true)
         sessionStorage.setItem(localSessionKey, 'true')
         setUser('device')
       }}
