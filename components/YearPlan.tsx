@@ -7,7 +7,7 @@ import { Plus, Trash2, Sparkles, ArrowRight } from 'lucide-react'
 import { Button, Icon, Field, useApp } from './ui'
 import { completed, occurs } from '@/lib/engine'
 import { fmt } from '@/lib/dates'
-import { requestPlan, readNotion } from '@/lib/provider'
+import { goalAddons, requestPlan, readNotion } from '@/lib/provider'
 import { GoalTrail } from './GoalTrail'
 import { ImportPlan } from './ImportPlan'
 import { cloud } from '@/lib/storage'
@@ -116,23 +116,6 @@ function Planner({ close }: { close: () => void }) {
   const [name, setName] = useState(prefs.setup ? prefs.name : '')
   const [draft, setDraft] = useState<Draft[]>([])
   const [intention, setIntention] = useState(prefs.intention ?? '')
-  const groups = [
-    [
-      'What would make ' + year + ' yours?',
-      ['Read 12 books', 'Build a portfolio', 'Learn Spanish', 'Finish 3 projects', 'Run a half marathon'],
-    ],
-    [
-      'Small things to repeat',
-      [
-        'Drink 3 L water daily',
-        'Sleep 8 hours daily',
-        'Read 10 pages daily',
-        'Walk 2 km daily',
-        'Solve 2 LeetCode problems daily',
-        'Study 30 minutes daily',
-      ],
-    ],
-  ] as const
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -141,6 +124,71 @@ function Planner({ close }: { close: () => void }) {
   const busy = waiting || listening
   const [page, setPage] = useState('')
   const [source, setSource] = useState('')
+  const [ideas, setIdeas] = useState<{ input: string; items?: string[]; failed?: boolean }>()
+  async function analyze(input: string) {
+    setIdeas({ input })
+    try {
+      const items = await goalAddons(input, today)
+      setIdeas((prev) => (prev?.input === input ? { input, items } : prev))
+    } catch {
+      setIdeas((prev) => (prev?.input === input ? { input, items: [], failed: true } : prev))
+    }
+  }
+  function dictated(text: string, cloudVoice = false) {
+    const input = [message.trim(), text.trim()].filter(Boolean).join('\n').slice(0, 30000)
+    setMessage(input)
+    if (cloudVoice && cloud) void analyze(input)
+  }
+  const currentIdeas = ideas?.input === message ? ideas : undefined
+  const suggestions =
+    message.trim() && !busy ? (
+      <div className="goalIdeas" aria-live="polite">
+        {currentIdeas && !currentIdeas.items ? (
+          <small>Finding ideas for your goal…</small>
+        ) : (
+          <>
+            {currentIdeas?.items?.length ? (
+              <small>Suggested by AI · Tap to add</small>
+            ) : (
+              cloud && (
+                <button type="button" className="link" onClick={() => analyze(message)}>
+                  <Sparkles size={15} />
+                  {currentIdeas?.failed
+                    ? 'Retry AI suggestions'
+                    : currentIdeas
+                      ? 'Try more ideas'
+                      : 'Suggest add-ons with AI'}
+                </button>
+              )
+            )}
+            <div className="exampleGoals">
+              {(currentIdeas?.items?.length
+                ? currentIdeas.items
+                : detect(message).targets.length
+                  ? []
+                  : goalSuggestions(message).slice(0, 2)
+              ).map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  onClick={() => {
+                    if (currentIdeas?.items?.length) {
+                      const input = message.trimEnd() + '\n' + item
+                      if (input.length > 30000) return setError('Shorten your goal before adding more.')
+                      setMessage(input)
+                      setIdeas({ input, items: currentIdeas.items.filter((x) => x !== item) })
+                    } else setMessage((message.trimEnd() + ' ' + item).slice(0, 30000))
+                  }}
+                >
+                  <Plus size={13} />
+                  {item}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    ) : null
   function append(text: string) {
     setMessage((prev) => [prev.trim(), text.trim()].filter(Boolean).join('\n').slice(0, 30000))
   }
@@ -219,9 +267,24 @@ function Planner({ close }: { close: () => void }) {
   return (
     <div className="easyPlan stack">
       <h1>{reviewing ? 'Your plan' : 'What’s your goal?'}</h1>
-      {!reviewing && <small>Pick a few ideas or describe your own. Tap again to remove a choice.</small>}
+      {!reviewing && <small>Speak or type your goal. Cloud AI suggests next steps after dictation.</small>}
       {!reviewing && (
         <section className="stack">
+          <div className="goalPad">
+            <Dictate onListening={setListening} disabled={busy} onText={dictated} />
+            <textarea
+              aria-label="Your goals"
+              rows={2}
+              maxLength={30000}
+              disabled={busy}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={
+                'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
+              }
+            />
+            {suggestions}
+          </div>
           <div className="planBasics">
             <Field label="Your name (optional)">
               <input
@@ -238,96 +301,39 @@ function Planner({ close }: { close: () => void }) {
               </select>
             </Field>
           </div>
-          <div className="dreamSet">
-            <div className="dreamGroup">
-              <small>01 · A word for your year</small>
-              <div className="moods">
-                {['Focus', 'Balance', 'Growth', 'Courage', 'Calm'].map((word, i) => (
-                  <button
-                    key={word}
-                    disabled={busy}
-                    aria-pressed={word === intention}
-                    onClick={() => setIntention(word === intention ? '' : word)}
-                  >
-                    <i style={{ color: ['#af9df8', '#fab477', '#81cdb2', '#ef8593', '#8fcaf9'][i] }} />
-                    {word}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {groups.map(([title, options], i) => (
-              <div className="dreamGroup" key={title}>
-                <small>
-                  0{i + 2} · {title}
-                </small>
-                <div className="exampleGoals">
-                  {options.map((option) => {
-                    const lines = message.split('\n')
-                    const picked = lines.includes(option)
-                    return (
-                      <button
-                        key={option}
-                        disabled={busy}
-                        aria-pressed={picked}
-                        onClick={() =>
-                          picked ? setMessage(lines.filter((s) => s !== option).join('\n')) : append(option)
-                        }
-                      >
-                        {picked ? '✓ ' : ''}
-                        {option}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="goalPad">
-            <textarea
-              aria-label="Your goals"
-              rows={2}
-              maxLength={30000}
-              disabled={busy}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={
-                'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
-              }
-            />
-            <TargetsReview
-              text={message}
-              finish={(remaining, patch) => {
-                setMessage(remaining)
-                setError('')
-                if (!remaining && !draft.length) {
-                  update({
-                    intention,
-                    name: name.trim() || prefs.name,
-                    setup: true,
-                    themePending: !prefs.setup,
-                    ...patch,
-                  })
-                  close()
-                  go('Dashboard')
-                } else update(patch)
-              }}
-            />
-            <Dictate onListening={setListening} disabled={busy} onText={append} />
-          </div>
-          <div className="exampleGoals">
-            {message.trim() &&
-              !detect(message).targets.length &&
-              goalSuggestions(message).map((example) => (
+          <div className="yearWord">
+            <small>A word for your year</small>
+            <div className="exampleGoals">
+              {['Focus', 'Balance', 'Growth', 'Courage', 'Calm'].map((word) => (
                 <button
-                  key={example}
-                  disabled={busy}
-                  onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 30000))}
+                  type="button"
+                  key={word}
+                  aria-pressed={word === intention}
+                  onClick={() => setIntention(word === intention ? '' : word)}
                 >
-                  <Plus size={13} />
-                  {example}
+                  {word}
                 </button>
               ))}
+            </div>
           </div>
+          <TargetsReview
+            text={message}
+            finish={(remaining, patch) => {
+              setMessage(remaining)
+              setError('')
+              if (!remaining && !draft.length) {
+                update({
+                  intention,
+                  name: name.trim() || prefs.name,
+                  setup: true,
+                  themePending: !prefs.setup,
+                  ...patch,
+                })
+                close()
+                go('Dashboard')
+              } else update(patch)
+            }}
+          />
           <details className="notionImport">
             <summary>Import from Notion</summary>
             {cloud && (
@@ -557,7 +563,8 @@ function Planner({ close }: { close: () => void }) {
                   } else update(patch)
                 }}
               />
-              <Dictate onListening={setListening} disabled={busy} onText={append} />
+              <Dictate onListening={setListening} disabled={busy} onText={dictated} />
+              {suggestions}
               <Button disabled={busy || !valid || !message.trim()} onClick={() => generate(true)}>
                 {waiting ? 'Revising…' : 'Revise plan'}
               </Button>

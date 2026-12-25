@@ -5,8 +5,15 @@ test('quick setup, period logging, review and responsive controls', async ({ pag
   await enterCode(page)
   const btn = (name: string) => page.getByRole('button', { name, exact: true }).first()
   await btn('Focus').click()
-  await btn('Sleep 8 hours daily').click()
-  await btn('Drink 3 L water daily').click()
+  await expect(btn('Dictate')).toBeVisible()
+  await page.route('**/api/assistant?mode=addons', (route) =>
+    route.fulfill({ json: { ideas: ['Prepare a water bottle before bed'] } }),
+  )
+  await page.getByLabel('Your goals').fill('Sleep 8 hours daily\nDrink 3 L water daily')
+  await btn('Suggest add-ons with AI').click()
+  await btn('Prepare a water bottle before bed').click()
+  await expect(page.getByLabel('Your goals')).toHaveValue(/Prepare a water bottle before bed/)
+  await page.getByLabel('Your goals').fill('Sleep 8 hours daily\nDrink 3 L water daily')
   await page.waitForTimeout(900)
   await page.screenshot({ path: 'test-results/ax-plan.png' })
   await btn('Apply targets').click()

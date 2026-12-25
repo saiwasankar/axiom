@@ -70,3 +70,7 @@ export async function pickPractice(
   )
   return picks
 }
+
+export async function goalAddons(message: string, day: string): Promise<string[]> {
+  return (await request({ message, day, summary: '' }, '/api/assistant?mode=addons')).ideas
+}

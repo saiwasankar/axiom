@@ -9,7 +9,7 @@ export function Dictate({
   disabled,
   onListening,
 }: {
-  onText: (text: string) => void
+  onText: (text: string, cloudVoice?: boolean) => void
   disabled: boolean
   onListening: (active: boolean) => void
 }) {
@@ -57,7 +57,7 @@ export function Dictate({
         setPhase('idle')
         setError(notice)
         onListening(false)
-        if (text) onText(text)
+        if (text) onText(text, useAI)
       },
     })
   }
