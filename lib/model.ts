@@ -4,6 +4,7 @@ export const kinds = [
   'habit',
   'workout',
   'body',
+  'activity',
   'water',
   'book',
   'reading',
@@ -28,6 +29,7 @@ export const labels: Record<Kind, string> = {
   habit: 'Habit',
   workout: 'Workout',
   body: 'Body measurements',
+  activity: 'Activity',
   water: 'Water',
   book: 'Book',
   reading: 'Pages read',
@@ -47,7 +49,10 @@ export const labels: Record<Kind, string> = {
   subscription: 'Subscription',
 }
 export const isFinance = (k: Kind) => ['money', 'budget', 'saving', 'subscription'].includes(k)
-export const cards = [
+export const extras = ['Steps', 'Running', 'Cycling', 'Meditation'] as const
+export type Extra = (typeof extras)[number]
+export const isExtra = (name: string): name is Extra => extras.some((x) => x === name)
+const standardCards = [
   'Daily progress',
   'Tasks',
   'Top priorities',
@@ -64,6 +69,7 @@ export const cards = [
   'Yearly goals',
   'Finance',
 ] as const
+export const cards = [...standardCards, ...extras] as const
 export type CardName = (typeof cards)[number]
 export const periods = ['Today', 'Weekly', 'Monthly', '3 Months', 'Yearly'] as const
 export type Period = (typeof periods)[number]
@@ -185,54 +191,64 @@ export type Entry = z.infer<typeof entrySchema>
 const layout = z
   .array(z.enum([...cards, 'Quick capture'] as const))
   .transform((items) => items.filter((item): item is CardName => item !== 'Quick capture'))
-export const prefsSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-  zone: str.refine((x) => {
-    try {
-      new Intl.DateTimeFormat('en', { timeZone: x })
-      return true
-    } catch {
-      return false
+export const prefsSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    zone: str.refine((x) => {
+      try {
+        new Intl.DateTimeFormat('en', { timeZone: x })
+        return true
+      } catch {
+        return false
+      }
+    }),
+    setup: z.boolean(),
+    themePending: z.boolean().optional(),
+    theme: z.enum(['classic', 'alpine', 'aurora', 'ink']).optional(),
+    currentBook: z.uuid().optional(),
+    hidden: layout,
+    order: layout.transform((order) => {
+      const previousDefault =
+        'Water intake|Books|Sleep|Gym & Fitness|Habits|Study|Nutrition|Journal|AI insights|Schedule|Yearly goals|Finance'
+      const originalHeader = order.slice(0, 3).join('|')
+      if (
+        ['Daily progress|Tasks|Top priorities', 'Daily progress|Top priorities|Tasks'].includes(
+          originalHeader,
+        ) &&
+        order.slice(3).join('|') === previousDefault
+      )
+        return [...standardCards]
+      if (order.includes('Books')) return order
+      const next = [...order]
+      next.splice(next.indexOf('Water intake') + 1, 0, 'Books')
+      return next
+    }),
+    rest: z.array(num.int().max(6)),
+    holidays: z.array(day),
+    currency: z.string().regex(/^[A-Z]{3}$/),
+    notify: z.boolean(),
+    waterInterval: num,
+    water: num.optional(),
+    ...optionalNumbers,
+    pin: str.optional(),
+    splits: z.array(str),
+  })
+  .transform((prefs) => {
+    // Layouts created before optional trackers existed must keep their visible cards.
+    const missing = extras.filter((name) => !prefs.order.includes(name))
+    return {
+      ...prefs,
+      order: [...new Set([...prefs.order, ...missing])],
+      hidden: [...new Set([...prefs.hidden, ...missing])],
     }
-  }),
-  setup: z.boolean(),
-  themePending: z.boolean().optional(),
-  theme: z.enum(['classic', 'alpine', 'aurora', 'ink']).optional(),
-  currentBook: z.uuid().optional(),
-  hidden: layout,
-  order: layout.transform((order) => {
-    const previousDefault =
-      'Water intake|Books|Sleep|Gym & Fitness|Habits|Study|Nutrition|Journal|AI insights|Schedule|Yearly goals|Finance'
-    const originalHeader = order.slice(0, 3).join('|')
-    if (
-      ['Daily progress|Tasks|Top priorities', 'Daily progress|Top priorities|Tasks'].includes(
-        originalHeader,
-      ) &&
-      order.slice(3).join('|') === previousDefault
-    )
-      return [...cards]
-    if (order.includes('Books')) return order
-    const next = [...order]
-    next.splice(next.indexOf('Water intake') + 1, 0, 'Books')
-    return next
-  }),
-  rest: z.array(num.int().max(6)),
-  holidays: z.array(day),
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  notify: z.boolean(),
-  waterInterval: num,
-  water: num.optional(),
-  ...optionalNumbers,
-  pin: str.optional(),
-  splits: z.array(str),
-})
+  })
 export type Prefs = z.infer<typeof prefsSchema>
 export const initial: Prefs = {
   name: 'Sai',
   zone: 'Asia/Kolkata',
   setup: false,
   order: [...cards],
-  hidden: [],
+  hidden: [...extras],
   rest: [],
   holidays: [],
   currency: 'INR',

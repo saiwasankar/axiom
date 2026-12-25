@@ -201,7 +201,9 @@ export default function Modals() {
         }}
       >
         {view === 'customize' ? <LayoutPicker p={p} patch={patch} /> : <Targets draft={p} set={patch} />}
-        <Button type="submit">Save changes</Button>
+        <Button className={view === 'customize' ? 'layoutSave' : undefined} type="submit">
+          Save changes
+        </Button>
       </form>
     </Pop>
   )

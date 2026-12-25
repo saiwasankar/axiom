@@ -25,7 +25,8 @@ import {
   Flag,
 } from 'lucide-react'
 import { useApp, Icon, Add, Empty, Meter, Ring, type Page } from './ui'
-import { type CardName, type Entry, type Kind, make } from '@/lib/model'
+import { ActivityTile } from './ActivityTile'
+import { isExtra, type Extra, type CardName, type Entry, type Kind, make } from '@/lib/model'
 import {
   pretty,
   ratio,
@@ -172,7 +173,7 @@ export function TaskRow({ r, showDate = false }: { r: Entry; showDate?: boolean 
     </div>
   )
 }
-const config: Record<CardName, [typeof Activity, Page, string, Kind?]> = {
+const config: Record<Exclude<CardName, Extra>, [typeof Activity, Page, string, Kind?]> = {
   'Daily progress': [Activity, 'Analytics', '#90b7ff'],
   'Top priorities': [ListChecks, 'Tasks & Habits', '#b499ff', 'task'],
   'AI insights': [Sparkles, 'AI Assistant', '#c7a5ff'],
@@ -337,14 +338,10 @@ function SleepSlider({ logs }: { logs: Entry[] }) {
         message('Sleep saved')
       }}
     >
-      <div>
-        <output>{duration(Math.round(hours * 60))}</output>
-        <button disabled={hours === last?.amount}>
-          {!last ? 'Log sleep' : hours === last.amount ? 'Saved ✓' : 'Update'}
-        </button>
-      </div>
+      <output>{duration(Math.round(hours * 60))}</output>
       <input
         type="range"
+        style={{ '--filled': ((hours - 0.25) / 9.75) * 100 + '%' } as CSSProperties}
         aria-label="Hours slept"
         aria-valuetext={duration(Math.round(hours * 60))}
         min=".25"
@@ -353,6 +350,9 @@ function SleepSlider({ logs }: { logs: Entry[] }) {
         value={hours}
         onChange={(e) => setHours(+e.target.value)}
       />
+      <button disabled={hours === last?.amount}>
+        {!last ? 'Log sleep' : hours === last.amount ? 'Saved ✓' : 'Update'}
+      </button>
     </form>
   )
 }
@@ -405,7 +405,7 @@ export function Dashboard() {
   return (
     <div className="stack">
       <NowNext />
-      <div className="bento">
+      <div className="bento packed">
         {visible.map((c, index) => {
           if (stackTasks && index === stackStart)
             return (
@@ -428,8 +428,52 @@ export function Dashboard() {
     </div>
   )
 }
+function FocusSlot({ day }: { day: string }) {
+  const { rows, today, time, edit, go } = useApp()
+  const [length, setLength] = useState(25)
+  const minutes = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
+  const busy = occurrences(
+    rows.filter((r) => r.time && ['task', 'event', 'habit', 'study', 'workout', 'academic'].includes(r.kind)),
+    [day, day],
+  )
+    .map((r) => ({ start: minutes(r.time!), duration: r.amount || 30 }))
+    .sort((a, b) => a.start - b.start)
+  let start = day === today ? Math.ceil(minutes(time) / 5) * 5 : 9 * 60
+  for (const block of busy) {
+    if (start + length <= block.start) break
+    start = Math.max(start, Math.ceil((block.start + block.duration) / 5) * 5)
+  }
+  if (day < today || start + length > 1440)
+    return (
+      <button className="link" onClick={() => go('Calendar')}>
+        View calendar <ArrowUpRight size={15} />
+      </button>
+    )
+  const clock = String(Math.floor(start / 60)).padStart(2, '0') + ':' + String(start % 60).padStart(2, '0')
+  return (
+    <div className="focusSlot">
+      <small>
+        Open at {clock} · {fmt(day)}
+      </small>
+      <div className="tabs" aria-label="Focus duration">
+        {[15, 25, 50].map((n) => (
+          <button key={n} aria-pressed={length === n} onClick={() => setLength(n)}>
+            {n} min
+          </button>
+        ))}
+      </div>
+      <button
+        className="link"
+        onClick={() => edit('event', { day, time: clock, title: 'Focus time', amount: length })}
+      >
+        <Plus size={15} /> Plan focus time
+      </button>
+    </div>
+  )
+}
 function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
   const { go, rows, selected, period, day, range, prefs, today, edit, show } = useApp()
+  if (isExtra(name)) return <ActivityTile key={name + day + period} name={name} />
   const [I, page, color, k] = config[name],
     compact = ['workout', 'meal', 'study'].includes(k || '')
   const single = period === 'Today'
@@ -561,17 +605,18 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
       )
         .filter((r) => !completed(rows, r))
         .sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time))
-      return upcoming.length ? (
-        upcoming.slice(0, 4).map((r) => (
-          <div className="lineRow" key={r.id + r.day}>
-            <small>
-              {!single && fmt(r.day)} {r.time || 'All day'}
-            </small>
-            {r.title}
-          </div>
-        ))
-      ) : (
-        <Empty>Nothing scheduled.</Empty>
+      return (
+        <>
+          {upcoming.slice(0, 4).map((r) => (
+            <div className="lineRow" key={r.id + r.day}>
+              <small>
+                {!single && fmt(r.day)} {r.time || 'All day'}
+              </small>
+              {r.title}
+            </div>
+          ))}
+          {upcoming.length < 3 && <FocusSlot day={range[0] <= today && range[1] >= today ? today : day} />}
+        </>
       )
     }
     if (name === 'Yearly goals') {

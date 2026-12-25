@@ -1,6 +1,8 @@
+import { CalendarActions, CalendarSelection } from './CalendarActions'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useApp, Head, Button, Icon } from './ui'
+import { Timeline } from './Timeline'
 import { Entry } from '@/lib/model'
 import { days, fmt, span, add, monday, shift, month, diff, longDate } from '@/lib/dates'
 import { completed, occurrences } from '@/lib/engine'
@@ -27,26 +29,33 @@ export default function Calendar() {
     setDay(date)
     setPeriod('Today')
   }
-  function drop(date: string, time?: string) {
-    if (!drag) return
-    const orig = rows.find((x) => x.id === drag.id)!
-    const checks = rows.filter((x) => x.kind === 'check' && x.parent === drag.id && x.day === drag.day)
-    if (orig.repeat && orig.repeat !== 'Once' && drag.day !== date) {
-      const copy = {
-        ...drag,
-        id: crypto.randomUUID(),
+  function move(item: Entry, date: string, time = item.time ?? '') {
+    if (item.day === date && (item.time ?? '') === time) return
+    const original = rows.find((x) => x.id === item.id)
+    if (!original) return
+    const recurring = original.repeat && original.repeat !== 'Once'
+    const moved = {
+      ...item,
+      id: recurring ? crypto.randomUUID() : item.id,
+      day: date,
+      time: time || undefined,
+      remind: time ? item.remind : false,
+      ...(recurring
+        ? { repeat: 'Once' as const, skip: [], end: undefined }
+        : { end: item.end && add(date, diff(item.day, item.end)) }),
+    }
+    const linked = rows.filter(
+      (x) => x.day === item.day && ((x.kind === 'check' && x.parent === item.id) || x.related === item.id),
+    )
+    save(
+      ...(recurring ? [{ ...original, skip: [...(original.skip ?? []), item.day] }] : []),
+      moved,
+      ...linked.map((x) => ({
+        ...x,
         day: date,
-        time: time || drag.time,
-        repeat: 'Once' as const,
-        skip: [],
-        end: undefined,
-      }
-      save(
-        { ...orig, skip: [...(orig.skip || []), drag.day] },
-        copy,
-        ...checks.map((x) => ({ ...x, parent: copy.id, day: date })),
-      )
-    } else save({ ...orig, day: date, time: time || drag.time }, ...checks.map((x) => ({ ...x, day: date })))
+        ...(x.parent === item.id ? { parent: moved.id } : { related: moved.id }),
+      })),
+    )
     setDrag(undefined)
   }
   function event(r: Entry) {
@@ -60,18 +69,23 @@ export default function Calendar() {
             ? '#77d4ad'
             : '#88b4ff'
     return (
-      <button
-        key={r.id + r.day}
-        className="event"
-        style={{ color, background: 'color-mix(in srgb, ' + color + ' 20%, transparent)' }}
-        draggable
-        onDragStart={() => setDrag(r)}
-        onDragEnd={() => setDrag(undefined)}
-        onClick={() => show({ view: 'edit', item: rows.find((x) => x.id === r.id) })}
-      >
-        {completed(rows, r) || rows.some((x) => x.related === r.id && x.day === r.day) ? '✓ ' : ''}
-        {r.time} {r.title}
-      </button>
+      <CalendarSelection.Consumer key={r.id + r.day}>
+        {(selected) => (
+          <button
+            aria-pressed={selected?.item?.id === r.id && selected.day === r.day}
+            className="event"
+            data-entry={r.id}
+            style={{ color, background: 'color-mix(in srgb, ' + color + ' 20%, transparent)' }}
+            draggable
+            onDragStart={() => setDrag(r)}
+            onDragEnd={() => setDrag(undefined)}
+            onClick={() => show({ view: 'edit', item: rows.find((x) => x.id === r.id) })}
+          >
+            {completed(rows, r) || rows.some((x) => x.related === r.id && x.day === r.day) ? '✓ ' : ''}
+            {r.time} {r.title}
+          </button>
+        )}
+      </CalendarSelection.Consumer>
     )
   }
   return (
@@ -95,7 +109,7 @@ export default function Calendar() {
           Event
         </Button>
       </Head>
-      <div className="stack">
+      <CalendarActions entries={entries} move={move}>
         <div className="tabs">
           {(['Today', 'Weekly', 'Monthly', 'Yearly'] as const).map((p, i) => (
             <button key={p} onClick={() => setPeriod(p)} aria-pressed={p === view}>
@@ -150,62 +164,40 @@ export default function Calendar() {
               )
             })}
           </div>
+        ) : view !== 'Monthly' ? (
+          <Timeline key={a + view} dates={dates} entries={entries} move={move} openDay={openDay} />
         ) : (
           <>
             <div className="calendarScroll">
-              <div className={'calendar ' + (view === 'Today' ? 'daily' : '')}>
-                {view !== 'Today' &&
-                  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((s) => <small key={s}>{s}</small>)}
+              <div className="calendar">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((s) => (
+                  <small key={s}>{s}</small>
+                ))}
                 {dates.map((date) => (
                   <div
                     key={date}
+                    data-slot={date}
                     className={
                       'cell ' + (date === today ? 'current ' : '') + (date < a || date > b ? 'outside' : '')
                     }
                     onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => drop(date)}
+                    onDrop={() => drag && move(drag, date)}
                   >
                     <div className="flex justify-between items-center">
-                      <button onClick={() => openDay(date)}>
-                        {view === 'Today'
-                          ? fmt(date, { weekday: 'long', day: 'numeric', month: 'long' })
-                          : Number(date.slice(8))}
-                      </button>
+                      <button onClick={() => openDay(date)}>{Number(date.slice(8))}</button>
                       <Icon label={'Schedule on ' + date} onClick={() => edit('event', { day: date })}>
                         <Plus />
                       </Icon>
                     </div>
-                    {entries.filter((x) => x.day === date && (view === 'Monthly' || !x.time)).map(event)}
-                    {view !== 'Monthly' &&
-                      Array.from({ length: 24 }, (_, h) => {
-                        const hour = String(h).padStart(2, '0')
-                        return (
-                          <div
-                            className="hour"
-                            key={h}
-                            onDragOver={(e) => e.preventDefault()}
-                            onDrop={(e) => {
-                              e.stopPropagation()
-                              drop(date, hour + ':00')
-                            }}
-                          >
-                            <button onClick={() => edit('event', { day: date, time: hour + ':00' })}>
-                              {hour}:00
-                            </button>
-                            {entries.filter((x) => x.day === date && x.time?.startsWith(hour)).map(event)}
-                          </div>
-                        )
-                      })}
+                    {entries.filter((x) => x.day === date).map(event)}
                   </div>
                 ))}
               </div>
             </div>
-            <small>
-              Drag to reschedule a single occurrence. Editing a recurring record changes its series.
-            </small>
+            <small>Drag to move one occurrence. Right-click for more actions, or double-click to edit.</small>
           </>
         )}
-      </div>
+      </CalendarActions>
     </>
   )
 }

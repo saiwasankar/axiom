@@ -524,9 +524,9 @@
   }
 }
 
-/* Solar Flare */
+/* Ember */
 .scenes i[data-preview='ink'] {
-  background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #ffca38 78%);
+  background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #ff5726 78%);
 }
 :root[data-theme='ink'] {
   --bg: #f6f6f6;
@@ -596,7 +596,7 @@
   background: var(--surface);
 }
 :root[data-theme='ink'] .weekStrip button[aria-pressed='true'] {
-  background: #ffca38;
+  background: #ff5726;
   color: #111;
 }
 :root[data-theme='ink'] .weekFoot svg {
@@ -743,39 +743,91 @@
   margin-bottom: 8px;
 }
 :root .shell .bento .tile[data-card='Sleep'] {
+  grid-column: 1 / -1;
   min-height: 0;
-  align-self: start;
-  padding-block: 12px;
+  padding-block: 9px;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  --tint: var(--blue) !important;
+}
+@media (min-width: 681px) {
+  :root .shell .bento [data-card='Study']:has(+ [data-card='Sleep']) {
+    grid-column: span 6;
+  }
 }
 .bento .tile[data-card='Sleep'] .sectionTitle {
-  margin-bottom: 4px;
+  margin: 0;
+  gap: 12px;
 }
-.sleepSlider div {
+.sleepSlider {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
 }
 .sleepSlider output {
-  font-size: 18px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
+  min-width: 7ch;
+  white-space: nowrap;
 }
 .sleepSlider button {
-  border: 1px solid currentColor;
-  font-size: 12px;
-  border-radius: 20px;
-  padding: 6px 9px;
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  border-radius: 22px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--blue);
 }
 :root .shell .sleepSlider input[type='range'] {
-  padding: 0;
-  border: none;
-  background: transparent;
-  min-height: 26px;
-  margin: 0;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
   width: 100%;
-  accent-color: currentColor;
-  color: inherit;
-  cursor: pointer;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: linear-gradient(to right, var(--moon) var(--filled), var(--line) var(--filled)) center / 100%
+    4px no-repeat;
+  --moon: var(--blue);
+  cursor: grab;
+  --disc: radial-gradient(circle at 68% 32%, var(--card) 39%, transparent 41%), var(--moon);
+}
+.sleepSlider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 0 0 3px var(--card);
+}
+.sleepSlider input::-moz-range-thumb {
+  width: 25px;
+  height: 25px;
+  border: none;
+  border-radius: 50%;
+  background: var(--disc);
+  box-shadow: 0 0 0 3px var(--card);
+}
+@media (max-width: 550px) {
+  :root .shell .bento .tile[data-card='Sleep'] {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 2px 12px;
+  }
+  .sleepSlider {
+    display: contents;
+  }
+  .sleepSlider input {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .sleepSlider output {
+    text-align: center;
+  }
 }
 :root[data-theme='ink']
   :is(
@@ -784,21 +836,21 @@
     .flagTask[aria-pressed='true'],
     .shell .navItem.active
   ) {
-  background: #ffca38;
+  background: #ff5726;
   color: #111;
 }
 :root[data-theme='ink'] .mealScale > span + span em {
-  background: #f4b600;
+  background: #ff5726;
   opacity: 1;
 }
 :root[data-theme='ink'] .weekFoot svg {
-  color: #ffca38;
+  color: #ff5726;
 }
-:root[data-theme='ink'] .sleepSlider input[type='range'] {
-  accent-color: #111;
+:root[data-theme='ink'] .shell .sleepSlider input[type='range'] {
+  --moon: #ff5726;
 }
 :root[data-theme='ink'] .tileAction:hover {
-  background: #ffca38;
+  background: #ff5726;
   color: #111;
 }
 :root[data-theme='ink'] :is(.completionRing svg, .event, .recharts-wrapper) {
@@ -885,10 +937,14 @@
   min-width: 0;
   margin: auto;
   container-type: inline-size;
-  font: 500 14px/1.4 'Inter Variable', sans-serif;
+  font:
+    500 14px/1.4 'Inter Variable',
+    sans-serif;
 }
 :root .pop.themeDialog .popHead > h2 {
-  font: 600 21px/1.2 'Inter Variable', sans-serif;
+  font:
+    600 21px/1.2 'Inter Variable',
+    sans-serif;
   letter-spacing: -0.035em;
 }
 .sampleWindow {
@@ -915,8 +971,8 @@
   --tile: #fff;
   --accent: #111;
   --fg: #111;
-  --mark: #ffca38;
-  --wash: #ffca38;
+  --mark: #ff5726;
+  --wash: #ff5726;
 }
 [data-look='aurora'] {
   --paper: #0e1c30;
@@ -1051,5 +1107,423 @@
 @media (prefers-reduced-motion: reduce) {
   .sampleTrack {
     transition: none;
+  }
+}
+
+.timeViewport {
+  overflow: auto;
+  max-height: 69dvh;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 62%, transparent);
+  overscroll-behavior: contain;
+}
+.timeGrid {
+  display: grid;
+  position: relative;
+  min-width: 100%;
+}
+.timeHeader {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+}
+.timeHeader > small,
+.timeScale {
+  background: var(--card);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  text-align: center;
+}
+.timeHeader > small {
+  align-self: end;
+  padding-bottom: 8px;
+  font-size: 11px;
+}
+.timeHeader > div {
+  padding: 5px;
+  min-height: 76px;
+  border-left: 1px solid var(--line);
+  max-height: 25dvh;
+  overflow: auto;
+}
+.timeDate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.timeDate button {
+  padding: 6px 3px;
+}
+.timeHeader [aria-current='date'],
+.timeLane[data-today='true'] {
+  background-color: color-mix(in srgb, var(--blue) 7%, transparent);
+}
+.timeHeader .dropDay {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.timeScale small {
+  display: block;
+  height: 72px;
+  font-variant-numeric: tabular-nums;
+  padding-top: 4px;
+}
+.timeLane {
+  position: relative;
+  border-left: 1px solid var(--line);
+  background-image: linear-gradient(var(--line) 1px, transparent 1px);
+  background-size: 100% 72px;
+  cursor: crosshair;
+}
+.timePosition {
+  position: absolute;
+  padding: 1px 2px;
+  min-height: 18px;
+}
+.timeBlock {
+  --tone: var(--blue);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 3px 6px;
+  background: color-mix(in srgb, var(--tone) 16%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--tone) 25%, transparent);
+  border-left: 3px solid var(--tone);
+  border-radius: 7px;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.15;
+  user-select: none;
+  touch-action: none;
+  cursor: grab;
+  overflow: hidden;
+}
+.timeBlock:active {
+  cursor: grabbing;
+}
+.timeBlock strong {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.timeBlock span {
+  font-size: 11px;
+  opacity: 0.82;
+}
+.timePosition .timeBlock {
+  height: 100%;
+}
+.timeHeader .timeBlock {
+  margin-top: 4px;
+}
+.timeBlock[data-kind='task'] {
+  --tone: var(--success);
+}
+.timeBlock[data-kind='event'] {
+  --tone: var(--purple);
+}
+:root[data-theme='ink'] .timeBlock[data-kind='event'] {
+  --tone: #ff5726;
+}
+.timeNow,
+.timeDrop {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.timeNow {
+  border-top: 2px solid #ec6249;
+}
+.timeDrop {
+  padding: 5px;
+  color: var(--bg);
+  background: var(--blue);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+@media (min-width: 1001px) {
+  :root .shell .bento .tile:is([data-card='Journal'], [data-card='AI insights'], [data-card='Schedule']) {
+    grid-column: span 4;
+  }
+  :root .shell .bento .tile:is([data-card='Finance'], [data-card='Yearly goals']) {
+    grid-column: span 6;
+  }
+}
+.focusSlot {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: auto 0;
+  padding-block: 10px;
+}
+.focusSlot .tabs button {
+  padding-inline: clamp(5px, 3cqw, 15px);
+  white-space: nowrap;
+}
+.calendarBoard {
+  user-select: none;
+  min-width: 0;
+}
+.calendarBoard .calendarScroll {
+  border: 0;
+  border-radius: 20px;
+}
+.calendarBoard .calendar {
+  background: transparent;
+  gap: 6px;
+}
+.calendarBoard .calendar > small {
+  background: transparent;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.calendarBoard .cell {
+  background: color-mix(in srgb, var(--card) 68%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 16px;
+  padding: 8px;
+  transition: background 0.18s;
+}
+.calendarBoard .cell.outside {
+  background: color-mix(in srgb, var(--card) 28%, transparent);
+  color: var(--sub);
+}
+.calendarBoard .cell.current,
+.calendarBoard .cell:hover {
+  background: color-mix(in srgb, var(--blue) 10%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 36%, transparent);
+}
+.cell > div > button:first-child {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-weight: 550;
+}
+.cell.current > div > button:first-child {
+  background: var(--blue);
+  color: var(--bg);
+}
+.calendarBoard .event {
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  margin-block: 4px;
+}
+.calendarBoard .timeViewport {
+  border-radius: 22px;
+}
+.calendarBoard .timeLane {
+  border-color: color-mix(in srgb, var(--line) 65%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1px);
+}
+.calendarBoard .timeBlock {
+  border-radius: 10px;
+}
+.calendarBoard .calendarMiniMonth button {
+  border-radius: 12px;
+}
+.calendarBoard [data-entry][aria-pressed='true'] {
+  outline: 2px solid var(--blue);
+  outline-offset: -1px;
+}
+.calendarMenu {
+  position: fixed;
+  z-index: 100;
+  width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 14px 50px #0004;
+}
+.calendarMenu button,
+.clipNotice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.calendarMenu button {
+  width: 100%;
+  text-align: left;
+}
+.calendarMenu svg {
+  width: 16px;
+  height: 16px;
+}
+.calendarMenu kbd {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 12px;
+}
+.calendarMenu button:hover,
+.calendarMenu button:focus-visible {
+  background: var(--surface);
+}
+.clipNotice {
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.clipNotice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.clipNotice button {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+/* Grow each row independently when cards are hidden or reordered. */
+:root .shell .bento.packed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px;
+}
+.bento.packed > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+@media (min-width: 681px) {
+  .bento.packed > :is(.tile, .taskStack) {
+    flex-basis: calc(50% - 7px);
+  }
+}
+@media (min-width: 1001px) {
+  .bento.packed > .tile {
+    flex-basis: max(215px, calc(25% - 11px));
+  }
+  .bento.packed > :is([data-card='Journal'], [data-card='AI insights'], [data-card='Schedule']) {
+    flex-basis: calc(33.333% - 10px);
+  }
+  .bento.packed
+    > :is(
+      [data-card='Daily progress'],
+      [data-card='Finance'],
+      [data-card='Yearly goals'],
+      [data-card='Tasks']
+    ) {
+    flex-basis: calc(50% - 7px);
+  }
+}
+:root .shell .bento.packed > :is([data-card='Sleep'], [data-card='Top priorities']) {
+  flex-basis: 100%;
+}
+.layoutList,
+.optionalGrid,
+.activityTile form {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.layoutList small,
+.activityTile small {
+  color: var(--sub);
+  display: block;
+  margin: 7px 0;
+}
+.optionalGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.optionalGrid label,
+.layoutList .row {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 3px 9px;
+  min-width: 0;
+}
+.optionalGrid label,
+.activityTile h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.optionalGrid label {
+  cursor: pointer;
+  font-size: 13px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+}
+.optionalGrid label:has(:checked) {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.optionalGrid input {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.layoutList .check {
+  background: transparent;
+  padding: 4px;
+}
+.pop:has(.layoutList) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  width: min(510px, 96vw);
+}
+.pop:has(.layoutList) form {
+  min-height: 0;
+}
+.pop .layoutList {
+  overflow-y: auto;
+  padding: 3px;
+  overscroll-behavior: contain;
+}
+.layoutSave {
+  flex-shrink: 0;
+}
+.activityTile {
+  cursor: default;
+  --tint: var(--blue);
+}
+.activityTile h3 svg {
+  color: var(--blue);
+}
+.activityTile strong {
+  font-size: clamp(24px, 12cqw, 36px);
+  font-variant-numeric: tabular-nums;
+}
+.activityTile select {
+  width: auto;
+  padding: 4px 8px;
+}
+.activityTile form .row {
+  font-size: 13px;
+  gap: 10px;
+}
+@media (max-width: 375px) {
+  .optionalGrid label svg {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .bento.packed > .taskStack {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+  }
+  .bento.packed .taskStack > .tile {
+    width: 100%;
   }
 }

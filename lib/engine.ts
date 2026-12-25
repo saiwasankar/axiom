@@ -12,7 +12,7 @@ export const percent = (n?: number) => (n == null ? '—' : n + '%')
 export const volume = (r: Entry) => r.exercises?.reduce((n, x) => n + x.sets * x.reps * x.weight, 0) || 0
 export const kind = (rows: Entry[], k: Kind) => rows.filter((r) => r.kind === k)
 export const activity = (r: Entry) =>
-  ['study', 'reading', 'water', 'workout', 'meal', 'sleep', 'journal', 'body', 'progress', 'check'].includes(
+  ['study', 'reading', 'water', 'workout', 'meal', 'sleep', 'journal', 'body', 'activity', 'progress', 'check'].includes(
     r.kind,
   ) && !r.step
 export function occurs(r: Entry, d: string) {

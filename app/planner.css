@@ -263,18 +263,6 @@
   .todo .tick {
     border-radius: 50%;
   }
-  .bento .tile[data-card='Sleep'] {
-    background:
-      linear-gradient(115deg, #0b1929b8, #142b448e),
-      var(--scene) right bottom/auto 304% !important;
-    color: #fcf9ee;
-    border-color: transparent;
-    --sub: #e5eef6;
-    --tint: #ffe0a6 !important;
-  }
-  .bento [data-card='Sleep'] .sectionTitle .btn {
-    color: #fff;
-  }
   .nightBars i {
     background: #cde3ff45;
     border-radius: 8px;
@@ -1324,14 +1312,14 @@
     position: absolute;
     z-index: -1;
     pointer-events: none;
-    inset: 56px 0 auto auto;
-    width: min(72%, 1060px);
-    aspect-ratio: 4.5;
-    background: var(--scene) right var(--scene-y) / 100% 304% no-repeat;
-    opacity: var(--scene-opacity, 0.48);
+    inset: 32px 0 auto auto;
+    width: min(100%, 1720px);
+    height: clamp(305px, 25vw, 410px);
+    background: url('/horizons.webp') 74% var(--scene-y) / max(100%, 1180px) 203% no-repeat;
+    opacity: var(--scene-opacity, 0.8);
     mask-image:
-      linear-gradient(to right, transparent, #000 43%, #000 77%, transparent),
-      linear-gradient(to bottom, transparent, #000 20%, #000 68%, transparent);
+      linear-gradient(to right, transparent 6%, #000 65%, #000 96%),
+      linear-gradient(to bottom, transparent, #000 22%, #000 65%, transparent);
     mask-composite: intersect;
   }
 
@@ -1355,9 +1343,10 @@
 
   @media (max-width: 680px) {
     .shell:has(.axIntro, .yearOverview)::before {
-      inset: 66px 0 auto auto;
-      width: 92%;
-      opacity: calc(var(--scene-opacity, 0.48) * 0.7);
+      height: 272px;
+      background-size: 990px 203%;
+      background-position-x: 71%;
+      opacity: calc(var(--scene-opacity, 0.8) * 0.7);
     }
     .hero.axIntro {
       min-height: 155px;
@@ -1373,7 +1362,7 @@
 }
 
 :root[data-theme='aurora'] {
-  --scene-opacity: 0.39;
+  --scene-opacity: 0.72;
 }
 
 .calendarYear {

@@ -18,11 +18,11 @@ const scenes = [
   { id: 'classic', name: 'Original dark' },
   { id: 'alpine', name: 'Alpine lake' },
   { id: 'aurora', name: 'Northern lights' },
-  { id: 'ink', name: 'Solar Flare' },
+  { id: 'ink', name: 'Ember' },
 ] as const
 
 export function ThemePicker() {
-  const { prefs, update } = useApp()
+  const { prefs, update, show } = useApp()
   const firstChoice = !!prefs.themePending && prefs.setup
   const touch = useRef<number | null>(null)
   const [open, setOpen] = useState(false)
@@ -144,6 +144,7 @@ export function ThemePicker() {
         setOpen(next)
         if (!next && (firstChoice || scene.id !== prefs.theme)) {
           update({ theme: scene.id, themePending: false })
+          if (firstChoice) show({ view: 'customize' })
         }
       }}
     >

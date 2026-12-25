@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { make, initial } from '../lib/model'
+import { make, initial, prefsSchema, extras, isExtra } from '../lib/model'
 import { span, local } from '../lib/dates'
 import { annualGoals, annualPlan, yearCutoff } from '../lib/annual'
 import { occurrences, score, goalStats, volume, chartSeries, sum, streak } from '../lib/engine'
@@ -100,4 +100,13 @@ test('midyear pacing credits previous sessions without retroactive missed workou
   assert.equal(accepted.status, 'On track')
   assert.equal(accepted.forecast, undefined)
   assert.equal(goalStats(goal, rows, initial, '2027-12-30').status, 'Behind')
+})
+
+test('existing layouts keep their order and optional trackers stay off until selected', () => {
+  const order = initial.order.filter((name) => !isExtra(name)).reverse()
+  const prefs = prefsSchema.parse({ ...initial, order, hidden: ['Books'] })
+  assert.deepEqual(prefs.order, [...order, ...extras])
+  assert.deepEqual(prefs.hidden, ['Books', ...extras])
+  const enabled = prefsSchema.parse({ ...prefs, hidden: prefs.hidden.filter((name) => name !== 'Steps') })
+  assert.ok(!enabled.hidden.includes('Steps'))
 })
