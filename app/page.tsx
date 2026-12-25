@@ -12,6 +12,7 @@ import { cloud, misconfigured, readData, writeData } from '@/lib/storage'
 import dynamic from 'next/dynamic'
 import EmailLogin from '@/components/EmailLogin'
 const loading = () => <p className="empty">Loading…</p>
+import { StravaProvider } from '@/components/Strava'
 const Modals = dynamic(() => import('@/components/Modals'), { loading })
 const Views = dynamic(() => import('@/components/Views'), { loading })
 const Settings = dynamic(() => import('@/components/Settings'), { loading })
@@ -263,24 +264,26 @@ function Workspace() {
   return (
     <Context.Provider value={store}>
       <MotionConfig reducedMotion="user">
-        <Shell>
-          <motion.div
-            key={page}
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.24 }}
-          >
-            {page === 'Dashboard' ? (
-              <Dashboard />
-            ) : page === 'Settings' ? (
-              <Settings />
-            ) : page === 'AI Assistant' ? (
-              <Assistant />
-            ) : (
-              <Views />
-            )}
-          </motion.div>
-        </Shell>
+        <StravaProvider>
+          <Shell>
+            <motion.div
+              key={page}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24 }}
+            >
+              {page === 'Dashboard' ? (
+                <Dashboard />
+              ) : page === 'Settings' ? (
+                <Settings />
+              ) : page === 'AI Assistant' ? (
+                <Assistant />
+              ) : (
+                <Views />
+              )}
+            </motion.div>
+          </Shell>
+        </StravaProvider>
         <YearPlan />
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (

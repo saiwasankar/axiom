@@ -1,3 +1,4 @@
+import { StravaSettings } from './Strava'
 import { useState } from 'react'
 import { useApp, Head, Panel, Button, Pop, Field } from './ui'
 import { type Prefs, type Entry, type Data, make, dataSchema, isFinance } from '@/lib/model'
@@ -120,6 +121,7 @@ export default function Settings() {
           Run setup
         </Button>
       </Head>
+      <StravaSettings />
       <div className="two">
         <Panel title="Preferences">
           <form

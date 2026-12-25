@@ -14,7 +14,8 @@ export function ActivityTile({ name }: { name: Extra }) {
   const logs = rows.filter(
     (r) => r.kind === 'activity' && r.category === name && r.day >= range[0] && r.day <= range[1],
   )
-  const current = logs.find((r) => r.day === day)
+  const current = logs.find((r) => r.day === day && !r.stravaId)
+  const synced = logs.filter((r) => r.stravaId)
   const total = logs.reduce((sum, r) => sum + (r.amount ?? 0), 0)
   const [unit, setUnit] = useState(
     distance ? (current?.tags === 'km' ? 'km' : 'mi') : name === 'Steps' ? 'steps' : 'min',
@@ -60,7 +61,7 @@ export function ActivityTile({ name }: { name: Extra }) {
           }}
         >
           <label>
-            Daily total · {fmt(day)}
+            {synced.length ? 'Additional manual distance' : 'Daily total'} · {fmt(day)}
             <input
               autoFocus
               required
@@ -99,13 +100,19 @@ export function ActivityTile({ name }: { name: Extra }) {
           <div>
             <strong>{logs.length ? format(total / factor) : '—'}</strong> {unit}
             <small>
-              {name === 'Steps' && total
-                ? '≈ ' + format(total * 0.00075) + ' km · 75 cm per step'
-                : daily
-                  ? current
-                    ? 'Daily total'
-                    : 'No entry yet'
-                  : logs.length + ' days logged'}
+              {synced.length
+                ? 'Strava · ' +
+                  synced.length +
+                  ' activities · ' +
+                  Math.round(synced.reduce((sum, r) => sum + (r.movingSeconds || 0), 0) / 60) +
+                  ' min'
+                : name === 'Steps' && total
+                  ? '≈ ' + format(total * 0.00075) + ' km · 75 cm per step'
+                  : daily
+                    ? current
+                      ? 'Daily total'
+                      : 'No entry yet'
+                    : logs.length + ' days logged'}
             </small>
           </div>
           {daily && (
@@ -116,7 +123,11 @@ export function ActivityTile({ name }: { name: Extra }) {
                 setEditing(true)
               }}
             >
-              {current ? 'Update' : 'Log'} {name.toLowerCase()}
+              {synced.length
+                ? current
+                  ? 'Edit manual distance'
+                  : 'Add manual distance'
+                : (current ? 'Update ' : 'Log ') + name.toLowerCase()}
             </button>
           )}
         </>
