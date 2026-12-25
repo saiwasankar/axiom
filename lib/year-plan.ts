@@ -174,3 +174,42 @@ export function localDrafts(text: string, start: string, end: string): Draft[] {
     return draft
   })
 }
+
+// Complete the current goal in place so adding detail never creates a second goal.
+export function goalSuggestions(message: string) {
+  const goal =
+    message
+      .trim()
+      .split(/[\n;]+/)
+      .at(-1)
+      ?.trim() ?? ''
+  if (!goal) return ['Read 12 books', 'Build a portfolio', 'Learn Spanish']
+  const hasSchedule =
+    /\b(daily|weekly|each|every|weekends?|weekdays?|per week|a week|mornings?|evenings?|nightly)\b|रोज|हर दिन/i.test(
+      goal,
+    )
+  const hasDuration = /\d+\s*(?:minutes?|mins?|hours?|hrs?|मिनट|घंटे)/i.test(goal)
+  const hasDeadline = /\b(by|before|until|deadline|within)\b|तक/i.test(goal)
+  const choices: string[] = []
+  if (/\b(read|reading|books?|pages?|novels?)\b|किताब/i.test(goal)) {
+    if (!/\d/.test(goal) && /\bread$/i.test(goal)) choices.push('12 books', '600 pages')
+    if (!hasSchedule) choices.push('every night before bed')
+    choices.push('and summarize each chapter')
+  } else if (/\b(code|coding|leetcode|dsa|algorithms?|programming|python|javascript)\b/i.test(goal)) {
+    choices.push('with one practice problem at a time', 'and revisit problems I missed')
+  } else if (/portfolio|website|project|app\b|launch/i.test(goal)) {
+    choices.push('starting with a working prototype', 'and share a demo for feedback')
+  } else if (/\b(gym|fitness|workouts?|work out|run|running|exercise|strength|marathon)\b/i.test(goal)) {
+    choices.push('and track each session', 'with rest days built in')
+  } else if (/\b(language|spanish|french|english|hindi|german|japanese)\b/i.test(goal)) {
+    choices.push('through short conversations', 'and review new vocabulary')
+  } else if (/study|exam|learn|course|revision|पढ़/i.test(goal)) {
+    choices.push('using practice questions', 'and review weak topics')
+  } else if (/write|writing|blog|journal/i.test(goal)) {
+    choices.push('starting with an outline', 'and edit each draft')
+  }
+  if (!hasDuration) choices.push('for 20 minutes')
+  if (!hasSchedule) choices.push('3 days a week', 'every day')
+  if (!hasDeadline) choices.push('by December')
+  return choices.filter((choice) => !goal.toLowerCase().includes(choice.toLowerCase())).slice(0, 3)
+}

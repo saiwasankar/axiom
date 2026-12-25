@@ -1,4 +1,4 @@
-import { ThemePicker } from './ThemePicker'
+import { CalendarDays, Check, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { cloud } from '@/lib/storage'
 import { Button } from './ui'
@@ -38,7 +38,26 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
 
   return (
     <main className="accessPage">
-      <ThemePicker login />
+      <div className="accessIntro">
+        <h1>AXIOM</h1>
+        <p className="accessTagline">Small actions compound.</p>
+        <p>Turn long-term goals into daily plans and habits you can track.</p>
+        <div className="accessPreview" aria-hidden="true">
+          <div className="accessWeek">
+            <CalendarDays />
+            {Array.from({ length: 7 }, (_, day) => (
+              <span key={day} data-current={day === 2}>
+                {day + 8}
+              </span>
+            ))}
+          </div>
+          <div className="accessHabits">
+            <ListChecks />
+            <span>Daily habits</span>
+            <Check className="accessHabitCheck" />
+          </div>
+        </div>
+      </div>
       <form
         className="panel stack accessForm"
         onSubmit={(event) => {
@@ -50,7 +69,6 @@ export default function EmailLogin({ onLocalContinue }: { onLocalContinue: () =>
           void submit(sent)
         }}
       >
-        <h1>AXIOM</h1>
         <h2>
           {!cloud ? 'Open your local workspace' : sent ? 'Verify your email' : 'Sign in or create an account'}
         </h2>

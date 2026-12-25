@@ -196,6 +196,8 @@ export const prefsSchema = z.object({
     }
   }),
   setup: z.boolean(),
+  themePending: z.boolean().optional(),
+  theme: z.enum(['classic', 'alpine', 'aurora', 'ink']).optional(),
   currentBook: z.uuid().optional(),
   hidden: layout,
   order: layout.transform((order) => {

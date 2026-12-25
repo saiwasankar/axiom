@@ -9,7 +9,15 @@ import { requestPlan, readNotion } from '@/lib/provider'
 import { GoalTrail } from './GoalTrail'
 import { ImportPlan } from './ImportPlan'
 import { cloud } from '@/lib/storage'
-import { localDrafts, monthsUntil, objective, planEntries, schedule, type Draft } from '@/lib/year-plan'
+import {
+  goalSuggestions,
+  localDrafts,
+  monthsUntil,
+  objective,
+  planEntries,
+  schedule,
+  type Draft,
+} from '@/lib/year-plan'
 
 export default function YearPlan() {
   const { rows, prefs, today, toggle, update, modal, show, go, setDay, setPeriod } = useApp()
@@ -35,7 +43,7 @@ export default function YearPlan() {
           <Button
             variant="ghost"
             onClick={() => {
-              if (editing && !prefs.setup) update({ setup: true })
+              if (editing && !prefs.setup) update({ setup: true, themePending: true })
               close()
             }}
           >
@@ -177,7 +185,7 @@ function Planner({ close }: { close: () => void }) {
       titles.add(goal.title.trim().toLowerCase())
     }
     update(
-      { name: name.trim() || prefs.name, setup: true },
+      { name: name.trim() || prefs.name, setup: true, themePending: !prefs.setup },
       draft.flatMap((g) => planEntries(g, start, prefs)),
     )
     close()
@@ -222,8 +230,12 @@ function Planner({ close }: { close: () => void }) {
             <Dictate onListening={setListening} disabled={busy} onText={append} />
           </div>
           <div className="exampleGoals">
-            {['Read 600 pages', 'Solve 50 DSA problems', 'Build a portfolio by June'].map((example) => (
-              <button key={example} disabled={busy} onClick={() => append(example)}>
+            {goalSuggestions(message).map((example) => (
+              <button
+                key={example}
+                disabled={busy}
+                onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 6000))}
+              >
                 <Plus size={13} />
                 {example}
               </button>
@@ -263,7 +275,7 @@ function Planner({ close }: { close: () => void }) {
             {cloud && (
               <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
                 <Sparkles />
-                {busy ? 'Please wait…' : 'Suggest tasks with AI'}
+                {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
               </Button>
             )}
             <Button
@@ -441,7 +453,7 @@ function Planner({ close }: { close: () => void }) {
               />
               <Dictate onListening={setListening} disabled={busy} onText={append} />
               <Button disabled={busy || !valid || !message.trim()} onClick={() => generate(true)}>
-                {busy ? 'Revising…' : 'Revise plan'}
+                {waiting ? 'Revising…' : 'Revise plan'}
               </Button>
             </details>
           )}

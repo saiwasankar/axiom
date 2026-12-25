@@ -107,7 +107,10 @@ function Workspace() {
       .then((s) => {
         snap.current = s
         setData(s.data)
-        if (!s.data.prefs.setup) show({ view: 'setup' })
+        if (!s.data.prefs.setup) {
+          setPage('Dashboard')
+          show({ view: 'setup' })
+        }
       })
       .catch((e) => setProblem(e.message))
     const interval = setInterval(() => setNow(new Date()), 15000)

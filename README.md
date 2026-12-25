@@ -37,7 +37,7 @@ The tables have owner-scoped row-level security. The save function runs with cal
 
 Cloud AI requires authenticated Supabase mode. Set the server-only `GEMINI_API_KEY` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. In Vercel, add the key as a production Secret. Alternatively, set `AI_API_KEY` and set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
 
-**Dictate** uses browser speech recognition in English or Hindi. The browser may process audio remotely. AXIOM sends the edited transcript to the AI provider when you request suggestions. The local planner accepts up to eight short goals, one per line.
+**Dictate** listens until you stop it or pause for about three seconds. In signed-in workspaces, Cloud AI sends the recording to the configured Gemini or OpenAI-compatible service for transcription. For a compatible provider, set `AI_TRANSCRIPTION_MODEL` if it uses a different model than `gpt-4o-transcribe`. Select Browser to skip the AXIOM audio upload. Browser speech recognition supplies a live preview and fallback where supported and may process audio remotely. Review the text before submitting. The local planner accepts up to eight short goals, one per line.
 
 ### Optional Notion import
 

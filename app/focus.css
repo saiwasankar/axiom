@@ -250,7 +250,7 @@
 }
 .taskCapture small,
 .captureFoot,
-.quietText {
+.priorityHint {
   font-size: 12px;
   color: var(--sub);
 }
@@ -286,6 +286,23 @@
   font-size: 12px;
   white-space: nowrap;
 }
+:root .shell .bento .tile[data-card='Top priorities'] {
+  min-height: 0;
+  align-self: start;
+}
+:root .shell .bento .tile.quiet[data-card='Top priorities'] {
+  padding-block: 10px;
+}
+.bento .tile.quiet[data-card='Top priorities'] .sectionTitle {
+  min-height: 32px;
+  margin: 0;
+}
+.bento .tile.quiet[data-card='Top priorities'] .sectionTitle h3 button {
+  white-space: nowrap;
+}
+.priorityHint {
+  white-space: nowrap;
+}
 @media (max-width: 680px) {
   :root .shell .bento .tile.quiet {
     min-height: 0;
@@ -295,20 +312,14 @@
   :root .shell .bento .quiet .sectionTitle {
     margin: 0;
   }
-  .bento .quiet[data-card='Gym & Fitness'],
-  .bento .quiet[data-card='Top priorities'] {
+  .bento .quiet[data-card='Gym & Fitness'] {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 6px;
   }
-  .bento .quiet[data-card='Gym & Fitness'] :is(.metricBody, .sectionTitle > .icon, .quickLogLinks:empty),
-  .bento .quiet[data-card='Top priorities'] .icon {
+  .bento .quiet[data-card='Gym & Fitness'] :is(.metricBody, .sectionTitle > .icon, .quickLogLinks:empty) {
     display: none;
-  }
-  .quietText {
-    max-width: 130px;
-    text-align: right;
   }
   .bento .tapCard .sectionTitle h3 button svg {
     display: none;
@@ -491,7 +502,7 @@
   }
 }
 
-/* Ink & marigold */
+/* Solar Flare */
 .scenes i[data-preview='ink'] {
   background: linear-gradient(110deg, #0b0b0d 45%, #fff 45% 78%, #ffca38 78%);
 }
@@ -852,6 +863,11 @@
   min-width: 0;
   margin: auto;
   container-type: inline-size;
+  font: 500 14px/1.4 'Inter Variable', sans-serif;
+}
+:root .pop.themeDialog .popHead > h2 {
+  font: 600 21px/1.2 'Inter Variable', sans-serif;
+  letter-spacing: -0.035em;
 }
 .sampleWindow {
   overflow: hidden;
@@ -922,7 +938,10 @@
   gap: 8px;
 }
 .sampleHead strong {
-  font: 400 8cqw/1 var(--display);
+  font-size: 8cqw;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 .sampleWeek {
   background: var(--accent);
@@ -1007,22 +1026,8 @@
   top: 10px;
   color: var(--mark);
 }
-@media (max-width: 720px) {
-  .accessPage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-  .accessPage .sampleTasks {
-    display: none;
-  }
-  .accessPage .themeGallery {
-    max-width: 390px;
-  }
-  .accessForm h1 {
-    font-size: 38px;
-  }
-  .accessPage .accessForm {
-    padding: 20px;
-    gap: 12px;
+@media (prefers-reduced-motion: reduce) {
+  .sampleTrack {
+    transition: none;
   }
 }

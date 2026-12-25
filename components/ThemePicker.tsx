@@ -12,21 +12,32 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { useLayoutEffect, useState, useRef } from 'react'
-import { Button } from './ui'
+import { Button, useApp } from './ui'
 
 const scenes = [
+  { id: 'classic', name: 'Original dark' },
   { id: 'alpine', name: 'Alpine lake' },
   { id: 'aurora', name: 'Northern lights' },
-  { id: 'ink', name: 'Ink & marigold' },
-  { id: 'classic', name: 'Original dark' },
+  { id: 'ink', name: 'Solar Flare' },
 ] as const
 
-// Appearance belongs to this browser, just like the collapsed sidebar.
-export function ThemePicker({ login = false }: { login?: boolean }) {
+export function ThemePicker() {
+  const { prefs, update } = useApp()
+  const firstChoice = !!prefs.themePending && prefs.setup
   const touch = useRef<number | null>(null)
-  const [scene, setScene] = useState(
-    () => scenes.find((s) => s.id === localStorage.getItem('axiom.theme')) ?? scenes[0],
-  )
+  const [open, setOpen] = useState(false)
+  const [scene, setScene] = useState(() => {
+    const saved = prefs.setup ? (prefs.theme ?? localStorage.getItem('axiom.theme')) : 'classic'
+    return scenes.find((s) => s.id === saved) ?? scenes[0]
+  })
+  useLayoutEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]')
+    const initialColor = meta?.getAttribute('content')
+    return () => {
+      document.documentElement.dataset.theme = 'classic'
+      if (initialColor) meta?.setAttribute('content', initialColor)
+    }
+  }, [])
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = scene.id
@@ -126,9 +137,16 @@ export function ThemePicker({ login = false }: { login?: boolean }) {
       </div>
     </section>
   )
-  if (login) return gallery
   return (
-    <Dialog.Root>
+    <Dialog.Root
+      open={firstChoice || open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next && (firstChoice || scene.id !== prefs.theme)) {
+          update({ theme: scene.id, themePending: false })
+        }
+      }}
+    >
       <Dialog.Trigger className="sceneTrigger" aria-label="Change theme" title={scene.name}>
         <Palette size={17} />
         <span>{scene.name}</span>
@@ -136,18 +154,29 @@ export function ThemePicker({ login = false }: { login?: boolean }) {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="pop" aria-describedby={undefined}>
+        <Dialog.Content
+          className="pop themeDialog"
+          aria-describedby={undefined}
+          onEscapeKeyDown={(event) => {
+            if (firstChoice) event.preventDefault()
+          }}
+          onInteractOutside={(event) => {
+            if (firstChoice) event.preventDefault()
+          }}
+        >
           <div className="popHead">
             <Dialog.Title>Choose a theme</Dialog.Title>
-            <Dialog.Close asChild>
-              <Button size="icon" variant="ghost" aria-label="Close">
-                <X />
-              </Button>
-            </Dialog.Close>
+            {!firstChoice && (
+              <Dialog.Close asChild>
+                <Button size="icon" variant="ghost" aria-label="Close">
+                  <X />
+                </Button>
+              </Dialog.Close>
+            )}
           </div>
           {gallery}
           <Dialog.Close asChild>
-            <Button className="w-full mt-3">Done</Button>
+            <Button className="w-full mt-3">{firstChoice ? 'Use this theme' : 'Done'}</Button>
           </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>

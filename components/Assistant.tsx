@@ -18,6 +18,14 @@ export default function Assistant() {
     [items, propose] = useState<Entry[]>([]),
     [online, toggle] = useState(false)
   const [listening, setListening] = useState(false)
+  const goal = annualGoals(rows, day)[0]?.title
+  const suggestions = q.trim()
+    ? followUps(q.trim(), online)
+    : [
+        goal ? 'How am I progressing on ' + goal + '?' : 'How consistent was I this month?',
+        'Create a study plan for next week',
+        'Add task: Review notes tomorrow',
+      ]
   const runAction = useChatActions()
   const [sent, setSent] = useState('')
   async function ask() {
@@ -143,15 +151,8 @@ export default function Assistant() {
             </label>
           )}
           <div className="actions">
-            {[
-              'Add task: Review notes tomorrow',
-              'Make my muscle gain target to 2kg in one month',
-              'How consistent was I this month?',
-              'Create a study plan for next week',
-              'Add 500 ml of water',
-              'I studied DSA for 90 minutes today',
-            ].map((s) => (
-              <Button variant="outline" size="sm" key={s} onClick={() => set(s)}>
+            {suggestions.map((s) => (
+              <Button disabled={busy || listening} variant="outline" size="sm" key={s} onClick={() => set(s)}>
                 {s}
               </Button>
             ))}
@@ -217,4 +218,18 @@ export default function Assistant() {
       </Panel>
     </>
   )
+}
+
+function followUps(query: string, online: boolean) {
+  if (query.length < 3 || query.length > 120) return []
+  if (/\b(week|month|year|today|tomorrow|yesterday|weekly|monthly|yearly|\w+day)\b/i.test(query)) return []
+  if (/^add task\b/i.test(query)) return [query + ' today', query + ' tomorrow']
+  if (/^(complete|remove|log|i ate|i studied|add)\b/i.test(query)) return []
+  if (/\b(progress|review|how|what|when|show|track|consistent)\b/i.test(query))
+    return [query.replace(/\?$/, '') + ' this week', query.replace(/\?$/, '') + ' this month']
+  if (/\b(study|exam|revision)\b/i.test(query))
+    return ['Create a study plan for next week for ' + query]
+  return online
+    ? ['Break this into daily tasks — ' + query, 'Suggest a first step for ' + query]
+    : ['Add task: ' + query, 'Add task: ' + query + ' tomorrow']
 }

@@ -822,31 +822,125 @@
   }
 }
 
-.accessPage {
+:root main.accessPage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(310px, 420px);
+  grid-template-columns: minmax(0, 440px) minmax(0, 380px);
+  align-content: center;
   align-items: center;
-  gap: clamp(24px, 5vw, 80px);
+  justify-content: center;
+  gap: clamp(28px, 7vw, 112px);
+  width: 100%;
+  max-width: none;
   min-height: 100dvh;
-  padding: clamp(18px, 5vw, 72px);
+  margin: 0;
+  padding: clamp(22px, 5vw, 72px);
+  color: var(--text);
 }
 
-.accessForm {
+.accessPage ~ .birds {
+  display: none;
+}
+
+.accessIntro h1 {
+  font: 400 clamp(64px, 9vw, 122px)/0.9 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.055em;
+}
+
+.accessIntro p {
+  margin-top: 10px;
+  max-width: 35ch;
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.accessIntro .accessTagline {
+  margin-top: 18px;
+  color: var(--text);
+  font-size: clamp(21px, 3vw, 32px);
+  letter-spacing: -0.035em;
+}
+
+.accessPreview {
+  display: grid;
+  gap: 8px;
+  max-width: 296px;
+  margin-top: 24px;
+  font-size: 13px;
+}
+
+.accessPreview > div {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 11px;
+  background: var(--card);
+}
+
+.accessPreview svg {
+  width: 16px;
+  height: 16px;
+  color: var(--blue);
+}
+
+.accessWeek {
+  grid-template-columns: auto repeat(7, minmax(0, 1fr));
+}
+
+.accessWeek span {
+  padding-block: 3px;
+  border-radius: 5px;
+  text-align: center;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.accessWeek span[data-current='true'] {
+  background: var(--blue);
+  color: var(--bg);
+}
+
+.accessHabits {
+  grid-template-columns: auto 1fr auto;
+}
+
+.accessHabits .accessHabitCheck {
+  width: 23px;
+  height: 23px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.accessPage .accessForm {
   padding: clamp(22px, 3vw, 40px);
+  color: var(--text);
 }
 
-.accessForm h1 {
-  font: 400 62px/1 var(--display);
+.accessForm h2 {
+  font-size: 23px;
+  line-height: 1.2;
 }
 
-@media (max-width: 720px) {
-  .accessPage {
-    grid-template-columns: 1fr;
-    align-content: center;
+.accessForm .field input {
+  color: var(--text);
+  border-color: #41465b;
+  background: var(--bg);
+}
+
+.accessForm .field input:focus {
+  border-color: var(--blue);
+}
+
+@media (max-width: 680px) {
+  :root main.accessPage {
+    grid-template-columns: minmax(0, 400px);
   }
 
-  .accessForm {
-    order: -1;
+  .accessPreview {
+    margin-top: 16px;
   }
 }
 

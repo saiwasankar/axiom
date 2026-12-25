@@ -486,11 +486,7 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
       )
     if (name === 'AI insights') return <Insight />
     if (name === 'Top priorities')
-      return priorities.length ? (
-        priorities.slice(0, 3).map((r) => <TaskRow key={r.id + r.day} r={r} showDate={!single} />)
-      ) : (
-        <small className="quietText">Flag a task to pin it here</small>
-      )
+      return priorities.slice(0, 3).map((r) => <TaskRow key={r.id + r.day} r={r} showDate={!single} />)
     if (name === 'Tasks')
       return (
         <>
@@ -627,6 +623,8 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
           <button className="link" onClick={() => go(page)}>
             Plan tasks <ArrowUpRight size={14} />
           </button>
+        ) : name === 'Top priorities' && !priorities.length ? (
+          <small className="priorityHint">Flag a task</small>
         ) : k && !compact && !['Top priorities', 'Sleep', 'Journal'].includes(name) ? (
           <Add k={k} />
         ) : (
