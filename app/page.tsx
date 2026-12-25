@@ -1,4 +1,5 @@
 'use client'
+import { habitUpdates } from '@/lib/routines'
 import { useState, useEffect, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
 import { Context, Button, routes, type Page, type Modal, type Store } from '@/components/ui'
@@ -194,6 +195,20 @@ function Workspace() {
   }
   const update: Store['update'] = (patch, items = []) => {
     const ids = new Set(items.map((x) => x.id))
+    const changed = [...rows.filter((r) => ids.has(r.id)), ...items].filter((r) =>
+      ['habit', 'water', 'sleep', 'reading', 'study', 'workout', 'activity'].includes(r.kind),
+    )
+    if (changed.length || patch.water !== undefined) {
+      const dates = new Set(changed.map((r) => r.day))
+      dates.add(today)
+      const checks = habitUpdates(
+        [...rows.filter((r) => !ids.has(r.id)), ...items.filter((r) => !r.deleted)],
+        { ...prefs, ...patch },
+        dates,
+      )
+      items = [...items, ...checks]
+      checks.forEach((c) => ids.add(c.id))
+    }
     replace({
       prefs: { ...prefs, ...patch },
       records: [...items, ...data.records.filter((r) => !ids.has(r.id))],

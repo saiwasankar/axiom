@@ -1,3 +1,5 @@
+import { WeeklyReview } from './Review'
+import { LeetCodeDialog } from './LeetCode'
 import { useState } from 'react'
 import {
   SquareCheckBig,
@@ -32,6 +34,8 @@ export default function Modals() {
     [error, setError] = useState('')
   const patch = (x: Partial<Prefs>) => setP({ ...p, ...x })
   const view = modal?.view
+  if (view === 'review') return <WeeklyReview />
+  if (view === 'leetcode') return <LeetCodeDialog />
   if (view === 'edit' && modal?.item) return <Editor item={modal.item} />
   if (view === 'setup' || view === 'plan') return null
   if (view === 'goalDetail' && modal?.item) return <GoalDetail g={modal.item} />

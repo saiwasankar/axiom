@@ -84,11 +84,14 @@ export function schedule(goal: Draft, start: string, prefs: Prefs) {
 }
 
 export function planEntries(goal: Draft, start: string, prefs: Prefs) {
-  const metric = /^pages?$/i.test(goal.unit.trim())
-    ? 'reading'
-    : /^books?$/i.test(goal.unit.trim())
-      ? 'books'
-      : 'manual'
+  const metric =
+    /leet\s*code/i.test(goal.title) && /^(problems?|questions?)$/i.test(goal.unit.trim())
+      ? 'leetcode'
+      : /^pages?$/i.test(goal.unit.trim())
+        ? 'reading'
+        : /^books?$/i.test(goal.unit.trim())
+          ? 'books'
+          : 'manual'
   const annual = make('goal', start, {
     title: goal.title,
     metric,

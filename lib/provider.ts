@@ -56,3 +56,17 @@ export async function extractTargets(
 ): Promise<{ lines: string[]; remaining: string }> {
   return request({ message, day, summary: '' }, '/api/assistant?mode=targets')
 }
+
+export async function pickPractice(
+  day: string,
+  topic: string,
+  candidates: string[],
+  previous: string[],
+  count: number,
+): Promise<string[]> {
+  const { picks } = await request(
+    { day, message: topic, summary: JSON.stringify({ candidates, previous, count }) },
+    '/api/assistant?mode=practice',
+  )
+  return picks
+}

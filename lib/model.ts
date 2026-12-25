@@ -49,7 +49,7 @@ export const labels: Record<Kind, string> = {
   subscription: 'Subscription',
 }
 export const isFinance = (k: Kind) => ['money', 'budget', 'saving', 'subscription'].includes(k)
-export const extras = ['Steps', 'Running', 'Cycling', 'Walking', 'Meditation'] as const
+export const extras = ['Steps', 'Running', 'Cycling', 'Walking', 'Meditation', 'LeetCode'] as const
 export type Extra = (typeof extras)[number]
 export const isExtra = (name: string): name is Extra => extras.some((x) => x === name)
 const standardCards = [
@@ -76,6 +76,7 @@ export type Period = (typeof periods)[number]
 export const metrics = {
   workout: 'Workouts',
   volume: 'Training volume (kg)',
+  leetcode: 'LeetCode problems solved',
   study: 'Study minutes',
   water: 'Water (ml)',
   reading: 'Pages read',
@@ -217,6 +218,9 @@ export const prefsSchema = z
       )
       .optional(),
     notionTargets: z.record(z.string(), str).optional(),
+    intention: str.optional(),
+    leetcodeCursor: str.optional(),
+    leetcodeRepo: str.optional(),
     notionLink: str.optional(),
     notionDatabase: z.boolean().optional(),
     themePending: z.boolean().optional(),

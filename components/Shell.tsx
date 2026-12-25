@@ -275,6 +275,7 @@ function Hero() {
         {`Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, `}
         <span>{prefs.name.trim()}</span>
       </h1>
+      {prefs.intention && <p className="intention">{prefs.intention}</p>}
       {!prefs.setup ? (
         <button className="heroAction" onClick={() => show({ view: 'setup' })}>
           <Sparkles size={16} />

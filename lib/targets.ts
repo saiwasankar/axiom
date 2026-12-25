@@ -9,7 +9,7 @@ export function arrange(p: Prefs, enabled: CardName[]) {
     for (const name of [...extras].reverse()) {
       if (hidden.includes(name)) continue
       order.splice(order.indexOf(name), 1)
-      const anchor = name === 'Meditation' ? 'Habits' : 'Gym & Fitness'
+      const anchor = name === 'LeetCode' ? 'Study' : name === 'Meditation' ? 'Habits' : 'Gym & Fitness'
       order.splice(order.indexOf(anchor) + 1, 0, name)
     }
   }
@@ -41,6 +41,25 @@ export function detect(text: string) {
     const s =
       part.toLowerCase() +
       (shared?.length === 1 && !normalized.includes('\n') ? ' ' + shared[0].toLowerCase() : '')
+    const lc =
+      s.match(/\b(\d+)\s*(?:leet\s*code\s*)?(?:questions?|problems?|solves?)\b/i) ??
+      s.match(/\bleet\s*code\s+(\d+)\s+(?:daily|yearly)\b/i) ??
+      s.match(/\b(\d+)\s+leet\s*code\s+(?:daily|yearly)\b/i) ??
+      s.match(/^(\d+)\s+(?:daily|yearly)\b/i)
+    if (
+      lc &&
+      +lc[1] > 0 &&
+      (/\bleet\s*code\b/i.test(s) ||
+        (/^\d+\s*(?:(?:questions?|problems?)\s+)?(?:daily|yearly)\b/.test(s) &&
+          /\bleet\s*code\b/i.test(normalized))) &&
+      /daily|yearly|annually|(?:a|per|each|every|this) (?:day|year)|goal|target/.test(s) &&
+      !/\?|\b(?:not|never|don't|solved|logged|yesterday|remind|task|todo|log)\b/.test(s)
+    ) {
+      const frequency = /year|annually/.test(s) ? 'year' : 'day'
+      const field = 'leetcode-' + frequency
+      result.set(field, { card: 'LeetCode', field, value: +lc[1], unit: 'problems', frequency })
+      continue
+    }
     const match = s.match(
       /(\d+(?:\.\d+)?)\s*(millilit(?:res?|ers?)|ml|lit(?:res?|ers?)|l|kilomet(?:res?|ers?)|km|miles?|mi|grams?|gms?|g|kcal|calories?|pages?|steps?|hours?|hrs?|h|minutes?|mins?|workouts?|sessions?|times?)\b/,
     )

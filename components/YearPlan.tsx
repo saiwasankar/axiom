@@ -109,12 +109,30 @@ function Planner({ close }: { close: () => void }) {
   const initialYear =
     period === 'Yearly' && +day.slice(0, 4) >= current && +day.slice(0, 4) <= current + 1
       ? +day.slice(0, 4)
-      : current + Number(today.slice(5, 7) === '12')
+      : current + Number(!prefs.setup && today.slice(5, 7) === '12')
   const [year, setYear] = useState(initialYear)
   const start = year === current ? today : year + '-01-01'
   const end = year + '-12-31'
   const [name, setName] = useState(prefs.setup ? prefs.name : '')
   const [draft, setDraft] = useState<Draft[]>([])
+  const [intention, setIntention] = useState(prefs.intention ?? '')
+  const groups = [
+    [
+      'What would make ' + year + ' yours?',
+      ['Read 12 books', 'Build a portfolio', 'Learn Spanish', 'Finish 3 projects', 'Run a half marathon'],
+    ],
+    [
+      'Small things to repeat',
+      [
+        'Drink 3 L water daily',
+        'Sleep 8 hours daily',
+        'Read 10 pages daily',
+        'Walk 2 km daily',
+        'Solve 2 LeetCode problems daily',
+        'Study 30 minutes daily',
+      ],
+    ],
+  ] as const
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -189,7 +207,7 @@ function Planner({ close }: { close: () => void }) {
       titles.add(goal.title.trim().toLowerCase())
     }
     update(
-      { name: name.trim() || prefs.name, setup: true, themePending: !prefs.setup },
+      { intention, name: name.trim() || prefs.name, setup: true, themePending: !prefs.setup },
       draft.flatMap((g) => planEntries(g, start, prefs)),
     )
     close()
@@ -201,6 +219,7 @@ function Planner({ close }: { close: () => void }) {
   return (
     <div className="easyPlan stack">
       <h1>{reviewing ? 'Your plan' : 'What’s your goal?'}</h1>
+      {!reviewing && <small>Pick a few ideas or describe your own. Tap again to remove a choice.</small>}
       {!reviewing && (
         <section className="stack">
           <div className="planBasics">
@@ -219,10 +238,54 @@ function Planner({ close }: { close: () => void }) {
               </select>
             </Field>
           </div>
+          <div className="dreamSet">
+            <div className="dreamGroup">
+              <small>01 · A word for your year</small>
+              <div className="moods">
+                {['Focus', 'Balance', 'Growth', 'Courage', 'Calm'].map((word, i) => (
+                  <button
+                    key={word}
+                    disabled={busy}
+                    aria-pressed={word === intention}
+                    onClick={() => setIntention(word === intention ? '' : word)}
+                  >
+                    <i style={{ color: ['#af9df8', '#fab477', '#81cdb2', '#ef8593', '#8fcaf9'][i] }} />
+                    {word}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {groups.map(([title, options], i) => (
+              <div className="dreamGroup" key={title}>
+                <small>
+                  0{i + 2} · {title}
+                </small>
+                <div className="exampleGoals">
+                  {options.map((option) => {
+                    const lines = message.split('\n')
+                    const picked = lines.includes(option)
+                    return (
+                      <button
+                        key={option}
+                        disabled={busy}
+                        aria-pressed={picked}
+                        onClick={() =>
+                          picked ? setMessage(lines.filter((s) => s !== option).join('\n')) : append(option)
+                        }
+                      >
+                        {picked ? '✓ ' : ''}
+                        {option}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="goalPad">
             <textarea
               aria-label="Your goals"
-              rows={4}
+              rows={2}
               maxLength={30000}
               disabled={busy}
               value={message}
@@ -238,6 +301,7 @@ function Planner({ close }: { close: () => void }) {
                 setError('')
                 if (!remaining && !draft.length) {
                   update({
+                    intention,
                     name: name.trim() || prefs.name,
                     setup: true,
                     themePending: !prefs.setup,
@@ -251,16 +315,18 @@ function Planner({ close }: { close: () => void }) {
             <Dictate onListening={setListening} disabled={busy} onText={append} />
           </div>
           <div className="exampleGoals">
-            {goalSuggestions(message).map((example) => (
-              <button
-                key={example}
-                disabled={busy}
-                onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 30000))}
-              >
-                <Plus size={13} />
-                {example}
-              </button>
-            ))}
+            {message.trim() &&
+              !detect(message).targets.length &&
+              goalSuggestions(message).map((example) => (
+                <button
+                  key={example}
+                  disabled={busy}
+                  onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 30000))}
+                >
+                  <Plus size={13} />
+                  {example}
+                </button>
+              ))}
           </div>
           <details className="notionImport">
             <summary>Import from Notion</summary>
@@ -292,21 +358,23 @@ function Planner({ close }: { close: () => void }) {
               />
             </label>
           </details>
-          <div className="actions">
-            {cloud && (
-              <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
-                <Sparkles />
-                {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
+          {!detect(message).targets.length && (
+            <div className="actions">
+              {cloud && (
+                <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
+                  <Sparkles />
+                  {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
+                </Button>
+              )}
+              <Button
+                variant={cloud ? 'outline' : 'default'}
+                disabled={busy || !message.trim()}
+                onClick={() => generate(false)}
+              >
+                Make a simple plan <ArrowRight />
               </Button>
-            )}
-            <Button
-              variant={cloud ? 'outline' : 'default'}
-              disabled={busy || !message.trim()}
-              onClick={() => generate(false)}
-            >
-              Make a simple plan <ArrowRight />
-            </Button>
-          </div>
+            </div>
+          )}
           {cloud && <small>AI receives the text above. Simple plans are drafted on this device.</small>}
           {prefs.setup && (
             <button disabled={busy} className="link" onClick={() => edit('goal', { day: start, end })}>

@@ -26,6 +26,8 @@ export const routes = [
 export type Page = (typeof routes)[number]
 export type Modal = {
   view:
+    | 'review'
+    | 'leetcode'
     | 'setup'
     | 'plan'
     | 'quick'

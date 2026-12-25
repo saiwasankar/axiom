@@ -1,14 +1,6 @@
+import { LeetCodeTile } from './LeetCode'
 import { useState, type CSSProperties } from 'react'
-import {
-  ArrowUpRight,
-  CodeXml,
-  Dumbbell,
-  GraduationCap,
-  Layers,
-  Network,
-  Plus,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowUpRight, CodeXml, Dumbbell, GraduationCap, Layers, Network, Plus, Sparkles } from 'lucide-react'
 import {
   annualAreas,
   annualArea,
@@ -124,6 +116,7 @@ export function AnnualDashboard() {
           </div>
         </div>
       </section>
+      {!prefs.hidden.includes('LeetCode') && <LeetCodeTile />}
       <div className="yearTools">
         <h2>Annual plan</h2>
         <div className="actions">

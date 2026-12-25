@@ -12,9 +12,19 @@ export const percent = (n?: number) => (n == null ? '—' : n + '%')
 export const volume = (r: Entry) => r.exercises?.reduce((n, x) => n + x.sets * x.reps * x.weight, 0) || 0
 export const kind = (rows: Entry[], k: Kind) => rows.filter((r) => r.kind === k)
 export const activity = (r: Entry) =>
-  ['study', 'reading', 'water', 'workout', 'meal', 'sleep', 'journal', 'body', 'activity', 'progress', 'check'].includes(
-    r.kind,
-  ) && !r.step
+  [
+    'study',
+    'reading',
+    'water',
+    'workout',
+    'meal',
+    'sleep',
+    'journal',
+    'body',
+    'activity',
+    'progress',
+    'check',
+  ].includes(r.kind) && !r.step
 export function occurs(r: Entry, d: string) {
   if (d < r.day || (r.end && d > r.end) || r.skip?.includes(d)) return false
   const weekDay = asDate(d).getUTCDay()
@@ -86,14 +96,47 @@ export function score(rows: Entry[], prefs: Prefs, range: Range) {
 export function streak(rows: Entry[], today: string) {
   const dates = [...new Set(rows.filter((r) => activity(r) && r.day <= today).map((r) => r.day))].sort()
   let current = 0,
-    best = 0
+    best = 0,
+    passes = 0,
+    earned = 0,
+    protectedDays = 0
+  function bridge(gap: number) {
+    if (gap <= passes) {
+      passes -= gap
+      protectedDays += gap
+    } else {
+      current = 0
+      earned = 0
+      passes = 0
+    }
+  }
   dates.forEach((d, i) => {
-    current = i && diff(dates[i - 1], d) === 1 ? current + 1 : 1
+    if (i) bridge(diff(dates[i - 1], d) - 1)
+    current++
+    if (++earned === 7) {
+      passes++
+      earned = 0
+    }
     best = Math.max(current, best)
   })
-  return { current: dates.length && diff(dates.at(-1)!, today) <= 1 ? current : 0, best }
+  if (dates.length) bridge(Math.max(0, diff(dates.at(-1)!, today) - 1))
+  return { current, best, passes, protectedDays }
 }
 export function contributions(g: Entry, rows: Entry[], range: Range) {
+  if (g.metric === 'leetcode') {
+    const seen = new Set<string>()
+    return rows
+      .filter(
+        (r) =>
+          r.kind === 'activity' &&
+          r.category === 'LeetCode' &&
+          r.source &&
+          between(r.day, range) &&
+          between(r.day, [g.day, g.end!]),
+      )
+      .sort((a, b) => a.day.localeCompare(b.day))
+      .filter((r) => !seen.has(r.source!) && seen.add(r.source!))
+  }
   if (g.metric === 'books') {
     // Attribute each finish to the page that crossed the total. Undoing that page reopens the book.
     const remaining = new Map(

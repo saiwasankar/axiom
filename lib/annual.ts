@@ -11,6 +11,7 @@ export const annualAreas = [
 
 export type AnnualMetric = (typeof annualAreas)[number]['metric']
 export function annualArea(metric?: Metric): AnnualMetric | undefined {
+  if (metric === 'leetcode') return 'study'
   if (metric === 'volume') return 'workout'
   if (metric === 'reading' || metric === 'books' || metric === 'children') return 'manual'
   return annualAreas.find((area) => area.metric === metric)?.metric

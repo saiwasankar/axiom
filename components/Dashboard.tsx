@@ -1,3 +1,7 @@
+import { practiceTask } from '@/lib/practice'
+import { arrange } from '@/lib/targets'
+import { LateGroup, ReviewLink } from './Review'
+import { LeetCodeTile } from './LeetCode'
 import { TargetLabel } from './TargetsReview'
 import { ReadingTile } from './Books'
 import { TaskCapture } from './TaskCapture'
@@ -225,7 +229,8 @@ function JournalCapture() {
 }
 
 function WaterTile() {
-  const { selected, day, time, prefs, save, remove, message, go, update } = useApp()
+  const { rows, day, time, prefs, save, remove, message, go, update, period } = useApp()
+  const selected = rows.filter((r) => r.day === day)
   const [open, expand] = useState(false)
   const logs = kind(selected, 'water').sort((a, b) => b.created.localeCompare(a.created))
   const total = sum(logs)
@@ -240,6 +245,7 @@ function WaterTile() {
       data-card="Water intake"
       className={'panel tile compact tapCard waterCard' + (met ? ' goalMet' : '')}
     >
+      {period !== 'Today' && <small>{fmt(day)} · Daily log</small>}
       <TargetLabel card="Water intake" />
       <div className="sectionTitle">
         <h3>
@@ -324,7 +330,7 @@ function SleepSlider({ logs }: { logs: Entry[] }) {
   const { day, time, save, message, go } = useApp()
   const last = logs[0]
   const [hours, setHours] = useState(Math.min(10, last?.amount ?? 8))
-  if (logs.length > 1 || (last?.amount ?? 0) > 10)
+  if ((last?.amount ?? 0) > 10)
     return (
       <button className="link" onClick={() => go('Sleep')}>
         {pretty(sum(logs))} h · Edit logs
@@ -340,6 +346,11 @@ function SleepSlider({ logs }: { logs: Entry[] }) {
         message('Sleep saved')
       }}
     >
+      {logs.length > 1 && (
+        <button type="button" onClick={() => go('Sleep')}>
+          {pretty(sum(logs))} h total · Latest entry
+        </button>
+      )}
       <output>{duration(Math.round(hours * 60))}</output>
       <input
         type="range"
@@ -397,9 +408,7 @@ export function Dashboard() {
     ),
     range,
   )
-  const visible = prefs.order.filter(
-    (card) => !prefs.hidden.includes(card) && (card !== 'Water intake' || period === 'Today'),
-  )
+  const visible = prefs.order.filter((card) => !prefs.hidden.includes(card))
   const taskIndex = visible.indexOf('Tasks')
   const priorityIndex = visible.indexOf('Top priorities')
   const stackTasks = taskIndex >= 0 && priorityIndex >= 0 && Math.abs(taskIndex - priorityIndex) === 1
@@ -407,6 +416,7 @@ export function Dashboard() {
   return (
     <div className="stack">
       <NowNext />
+      <ReviewLink />
       <div className="bento packed">
         {visible.map((c, index) => {
           if (stackTasks && index === stackStart)
@@ -474,7 +484,8 @@ function FocusSlot({ day }: { day: string }) {
   )
 }
 function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
-  const { go, rows, selected, period, day, range, prefs, today, edit, show } = useApp()
+  const { go, rows, selected, period, day, range, prefs, today, edit, show, update } = useApp()
+  if (name === 'LeetCode') return <LeetCodeTile />
   if (isExtra(name)) return <ActivityTile key={name + day + period} name={name} />
   const [I, page, color, k] = config[name],
     compact = ['workout', 'meal', 'study'].includes(k || '')
@@ -528,22 +539,33 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
           <JournalCapture key={day} />
         </>
       )
-    if (name === 'Sleep')
-      return single ? (
-        <SleepSlider key={day + list[0]?.id} logs={list} />
-      ) : (
-        <small>
-          {list.length
-            ? pretty(sum(list) / new Set(list.map((r) => r.day)).size) + ' h per night logged'
-            : 'No sleep logged'}
-        </small>
+    if (name === 'Sleep') {
+      const nights = list.filter((r) => r.day === day).sort((a, b) => b.created.localeCompare(a.created))
+      return (
+        <>
+          {!single && (
+            <small>
+              {fmt(day)}
+              {list.length ? ' · ' + pretty(sum(list) / new Set(list.map((r) => r.day)).size) + ' h avg' : ''}
+            </small>
+          )}
+          <SleepSlider key={day + nights[0]?.id} logs={nights} />
+        </>
       )
+    }
     if (name === 'AI insights') return <Insight />
     if (name === 'Top priorities')
       return priorities.slice(0, 3).map((r) => <TaskRow key={r.id + r.day} r={r} showDate={!single} />)
     if (name === 'Tasks')
       return (
         <>
+          <LateGroup />
+          {prefs.hidden.includes('LeetCode') &&
+            dueTasks.some((r) => practiceTask(r) && !completed(rows, r)) && (
+              <button className="link" onClick={() => update(arrange(prefs, ['LeetCode']))}>
+                Show LeetCode practice picks
+              </button>
+            )}
           {dueTasks.slice(0, 4).map((r) => (
             <TaskRow key={r.id + r.day} r={r} showDate={!single} />
           ))}
@@ -660,7 +682,8 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
       }
       style={{ '--tint': color } as CSSProperties}
       onClick={(e) => {
-        if (!(e.target as Element).closest('button,a,input,textarea,select,form,label')) go(page)
+        if (!(e.target as Element).closest('button,a,input,textarea,select,form,label,summary,details'))
+          go(page)
       }}
     >
       <div className="sectionTitle">

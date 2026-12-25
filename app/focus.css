@@ -1530,3 +1530,115 @@
     width: 100%;
   }
 }
+
+.dreamSet,
+.dreamGroup,
+.practice,
+.lateGroup[open] {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.dreamGroup,
+.lateGroup,
+.reviewLink {
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 16px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--blue) 8%, transparent), transparent);
+}
+.dreamGroup > small,
+.intention {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sub);
+}
+.moods {
+  display: flex;
+  justify-content: space-around;
+  gap: 4px;
+}
+.plan .moods button {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  font-size: 12px;
+  color: inherit;
+  min-width: 0;
+}
+.moods i {
+  width: clamp(28px, 8vw, 42px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, #fffd, transparent 33%),
+    radial-gradient(circle at 50% 70%, currentColor, color-mix(in srgb, currentColor 47%, black));
+  box-shadow: 0 4px 18px color-mix(in srgb, currentColor 24%, transparent);
+}
+.moods [aria-pressed='true'] i {
+  outline: 2px solid var(--blue);
+  outline-offset: 4px;
+}
+.plan .exampleGoals button[aria-pressed='true'] {
+  background: var(--blue);
+  color: var(--bg);
+  border-color: transparent;
+}
+.pick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+.pick button {
+  padding: 6px;
+  display: grid;
+  place-items: center;
+}
+.pick button span {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--sub);
+  border-radius: 50%;
+}
+.pick a {
+  color: var(--blue);
+}
+.pick a svg {
+  display: inline;
+}
+.practice select {
+  max-width: 55%;
+}
+.lateGroup summary {
+  cursor: pointer;
+  color: var(--blue);
+}
+.lateGroup[open] > * {
+  margin-block: 5px;
+}
+.reviewLink,
+.lateGroup .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 680px) {
+  .dreamGroup {
+    padding: 11px;
+  }
+  .plan .moods button {
+    font-size: 10px;
+  }
+  .bento .tile[data-card='Sleep'] {
+    flex-wrap: wrap;
+  }
+  .bento .tile[data-card='Sleep'] .sleepSlider {
+    flex-basis: 100%;
+  }
+}

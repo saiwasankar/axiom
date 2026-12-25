@@ -1,7 +1,7 @@
 import { stravaEnabled } from '@/lib/features'
 import { TargetLabel } from './TargetsReview'
 import { useState } from 'react'
-import { Bike, Footprints, Route, Wind } from 'lucide-react'
+import { Braces, Bike, Footprints, Route, Wind } from 'lucide-react'
 import { make, type Extra } from '@/lib/model'
 import { useApp } from './ui'
 import { fmt } from '@/lib/dates'
@@ -12,6 +12,7 @@ export const activityIcons = {
   Running: Route,
   Cycling: Bike,
   Meditation: Wind,
+  LeetCode: Braces,
 }
 const format = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
 

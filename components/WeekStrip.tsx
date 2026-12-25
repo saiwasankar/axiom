@@ -19,7 +19,7 @@ export function WeekStrip() {
     }
   })
   const selected = progress[dates.indexOf(day)]
-  const run = streak(rows, day > today ? today : day).current
+  const { current: run, passes } = streak(rows, day > today ? today : day)
   return (
     <>
       <div className="weekStrip" role="group" aria-label="Select day of week">
@@ -63,6 +63,7 @@ export function WeekStrip() {
         <span>
           <Flame size={15} />
           {run ? run + ' day streak' : 'Start your streak'}
+          {passes > 0 ? ' · ' + passes + ' rest ' + (passes === 1 ? 'pass' : 'passes') : ''}
         </span>
       </div>
       {selected.targets.count > 0 && (

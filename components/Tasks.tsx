@@ -1,3 +1,4 @@
+import { LateGroup } from './Review'
 import { useState } from 'react'
 import { GripVertical, Check } from 'lucide-react'
 import { Head, Panel, Empty, Add, useApp } from './ui'
@@ -39,6 +40,7 @@ export default function Tasks() {
         <Add k="habit" text="Habit" />
       </Head>
       <div className="stack">
+        <LateGroup />
         <Panel title="Plan daily tasks">
           <TaskCapture key={period + day} expanded />
         </Panel>
