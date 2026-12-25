@@ -2,12 +2,34 @@
 .bento .tile[data-card='Tasks'] {
   grid-row: span 1;
 }
+.taskStack {
+  display: contents;
+}
+@media (min-width: 681px) {
+  .bento .taskStack {
+    display: flex;
+    flex-direction: column;
+    grid-column: span 6;
+    min-width: 0;
+    gap: inherit;
+  }
+  :root .shell .bento .taskStack .tile[data-card='Tasks'] {
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+  :root .shell .bento .taskStack .tile[data-card='Top priorities'] {
+    align-self: stretch;
+  }
+  :root .shell .bento > .tile[data-card='Top priorities'] {
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 1001px) {
-  :root
-    .shell
-    .bento
-    .tile:is([data-card='Daily progress'], [data-card='Tasks'], [data-card='Top priorities']) {
+  :root .shell .bento .tile:is([data-card='Daily progress'], [data-card='Tasks']) {
     grid-column: span 4;
+  }
+  :root .shell .bento:has(> .taskStack) > .tile[data-card='Daily progress'] {
+    grid-column: span 6;
   }
 }
 .bento .tile .metricIcon,

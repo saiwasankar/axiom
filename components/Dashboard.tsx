@@ -398,19 +398,27 @@ export function Dashboard() {
   const visible = prefs.order.filter(
     (card) => !prefs.hidden.includes(card) && (card !== 'Water intake' || period === 'Today'),
   )
+  const taskIndex = visible.indexOf('Tasks')
+  const priorityIndex = visible.indexOf('Top priorities')
+  const stackTasks = taskIndex >= 0 && priorityIndex >= 0 && Math.abs(taskIndex - priorityIndex) === 1
+  const stackStart = Math.min(taskIndex, priorityIndex)
   return (
     <div className="stack">
       <NowNext />
       <div className="bento">
-        {visible.map((c) =>
-          c === 'Books' ? (
-            <ReadingTile key={c} />
-          ) : c === 'Water intake' ? (
-            <WaterTile key={c + day} />
-          ) : (
-            <Tile key={c} name={c} tasks={tasks} />
-          ),
-        )}
+        {visible.map((c, index) => {
+          if (stackTasks && index === stackStart)
+            return (
+              <div key="taskStack" className="taskStack">
+                <Tile name={c} tasks={tasks} />
+                <Tile name={visible[index + 1]} tasks={tasks} />
+              </div>
+            )
+          if (stackTasks && index === stackStart + 1) return null
+          if (c === 'Books') return <ReadingTile key={c} />
+          if (c === 'Water intake') return <WaterTile key={c + day} />
+          return <Tile key={c} name={c} tasks={tasks} />
+        })}
         {!visible.length && (
           <button className="panel col-span-full" onClick={() => show({ view: 'customize' })}>
             Choose dashboard cards
