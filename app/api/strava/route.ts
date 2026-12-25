@@ -1,3 +1,4 @@
+import { stravaEnabled } from '@/lib/features'
 import { createCipheriv, createDecipheriv, randomBytes, createHash } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
@@ -52,6 +53,7 @@ function remember(response: NextResponse, session: Session) {
   return response
 }
 export async function GET(req: NextRequest) {
+  if (!stravaEnabled) return new Response(null, { status: 404 })
   const pending = read(req, 'stravaState')
   const query = req.nextUrl.searchParams
   const code = query.get('code')
@@ -77,6 +79,7 @@ export async function GET(req: NextRequest) {
   }
 }
 export async function POST(req: NextRequest) {
+  if (!stravaEnabled) return new Response(null, { status: 404 })
   const json = (body: object) => NextResponse.json(body, { headers: { 'Cache-Control': 'no-store' } })
   if (!client_id || !client_secret)
     return json({ error: 'Set STRAVA_CLIENT_ID and STRAVA_CLIENT_SECRET in Vercel to enable Strava.' })

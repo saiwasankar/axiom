@@ -1,3 +1,4 @@
+import { stravaEnabled } from '@/lib/features'
 import { arrange } from '@/lib/targets'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cloud } from '@/lib/storage'
@@ -9,6 +10,9 @@ export function StravaSettings() {
   return useContext(Controls)
 }
 export function StravaProvider({ children }: { children: ReactNode }) {
+  return stravaEnabled && cloud ? <ConnectedStrava>{children}</ConnectedStrava> : children
+}
+function ConnectedStrava({ children }: { children: ReactNode }) {
   const app = useApp()
   const latest = useRef(app)
   latest.current = app

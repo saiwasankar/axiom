@@ -45,9 +45,7 @@ export function LayoutPicker({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>
                 aria-label={isExtra(name) ? 'Show ' + name : name}
                 checked={i >= 0}
                 onChange={(e) =>
-                  patch({
-                    hidden: e.target.checked ? p.hidden.filter((t) => t !== name) : [...p.hidden, name],
-                  })
+                  patch(e.target.checked ? arrange(p, [name]) : { hidden: [...p.hidden, name] })
                 }
               />
               {name}

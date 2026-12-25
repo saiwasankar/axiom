@@ -1,3 +1,4 @@
+import { stravaEnabled } from '@/lib/features'
 import { TargetLabel } from './TargetsReview'
 import { useState } from 'react'
 import { Bike, Footprints, Route, Wind } from 'lucide-react'
@@ -24,7 +25,7 @@ export function StravaStats({ logs }: { logs: import('@/lib/model').Entry[] }) {
   const pace = km ? Math.round(seconds / km) : 0
   return (
     <small>
-      Strava ·{' '}
+      {stravaEnabled ? 'Strava' : 'Imported'} ·{' '}
       {[
         Math.round(seconds / 60) + ' min',
         km && synced[0].kind === 'workout' ? format(km) + ' km' : '',
@@ -140,7 +141,7 @@ export function ActivityTile({ name }: { name: Extra }) {
                     ? current
                       ? 'Daily total'
                       : 'No entry yet'
-                    : logs.length + ' days logged'}
+                    : new Set(logs.map((r) => r.day)).size + ' days logged'}
               </small>
             )}
           </div>
