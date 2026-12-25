@@ -590,7 +590,34 @@
   background: var(--blue);
 }
 :root[data-theme='ink'] .glass {
-  filter: grayscale(1);
+  filter: none;
+  animation: none;
+}
+:root[data-theme='ink'] .glass > :is(path, ellipse) {
+  stroke: #333;
+  stroke-opacity: 1;
+}
+:root[data-theme='ink'] .glass > ellipse {
+  fill: #ff5726;
+}
+:root[data-theme='ink'] .glass > path[opacity] {
+  stroke: white;
+}
+:root[data-theme='ink'] .glass linearGradient:first-child stop {
+  stop-color: #fff;
+}
+:root[data-theme='ink'] .glass linearGradient:first-child stop:is(:first-child, :last-child) {
+  stop-color: #ff5726;
+  stop-opacity: 0.22;
+}
+:root[data-theme='ink'] .glass linearGradient:nth-child(2) stop {
+  stop-color: #ff5726;
+}
+:root[data-theme='ink'] .glass linearGradient:nth-child(2) stop:first-child {
+  stop-color: #ff997c;
+}
+:root[data-theme='ink'] .glass linearGradient:nth-child(2) stop:last-child {
+  stop-color: #d94318;
 }
 :root[data-theme='ink'] .tile .nightBars i {
   background: var(--surface);
@@ -1696,11 +1723,4 @@
   opacity: 1;
   width: min(30%, 76px);
   flex-shrink: 0;
-}
-:root[data-theme='ink'] .waterCard .glass > :is(path, ellipse) {
-  stroke: #17375c;
-  stroke-opacity: 1;
-}
-:root[data-theme='ink'] .waterCard .glass .wave {
-  fill: #0072ed;
 }
