@@ -45,8 +45,7 @@ export function Practice() {
   }
   return (
     <div className="practice">
-      <div className="row">
-        <small>{remaining > 0 ? 'Practice picks' : 'Daily set complete'}</small>
+      <div className="practiceTools">
         <select
           aria-label="Problem topic"
           value={topic}
@@ -60,12 +59,13 @@ export function Practice() {
             <option key={n}>{n}</option>
           ))}
         </select>
+        {cloud && picks.length > 0 && (
+          <button className="link" disabled={busy} onClick={suggest}>
+            {busy ? 'Choosing…' : 'Choose with AI'}
+          </button>
+        )}
       </div>
-      {cloud && picks.length > 0 && (
-        <button className="link" disabled={busy} onClick={suggest}>
-          {busy ? 'Choosing…' : 'Choose with AI'}
-        </button>
-      )}
+      {remaining <= 0 && <small>Daily set complete</small>}
       {logs.map((r) => (
         <div className="pick" key={r.id}>
           <Check size={15} />

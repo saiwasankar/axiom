@@ -419,6 +419,29 @@ function Planner({ close }: { close: () => void }) {
               }}
             />
           )}
+          {!message.trim() && extras.length ? (
+            <Button disabled={busy} onClick={save}>
+              Save daily tasks
+            </Button>
+          ) : (
+            (!parsed.targets.length || parsed.remaining.trim()) && (
+              <div className="actions">
+                {cloud && (
+                  <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
+                    <Sparkles />
+                    {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
+                  </Button>
+                )}
+                <Button
+                  variant={cloud ? 'outline' : 'default'}
+                  disabled={busy || !message.trim()}
+                  onClick={() => generate(false)}
+                >
+                  Make a simple plan <ArrowRight />
+                </Button>
+              </div>
+            )
+          )}
           <details className="notionImport">
             <summary>Import from Notion</summary>
             {cloud && (
@@ -449,29 +472,6 @@ function Planner({ close }: { close: () => void }) {
               />
             </label>
           </details>
-          {!message.trim() && extras.length ? (
-            <Button disabled={busy} onClick={save}>
-              Save daily tasks
-            </Button>
-          ) : (
-            (!parsed.targets.length || parsed.remaining.trim()) && (
-              <div className="actions">
-                {cloud && (
-                  <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
-                    <Sparkles />
-                    {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
-                  </Button>
-                )}
-                <Button
-                  variant={cloud ? 'outline' : 'default'}
-                  disabled={busy || !message.trim()}
-                  onClick={() => generate(false)}
-                >
-                  Make a simple plan <ArrowRight />
-                </Button>
-              </div>
-            )
-          )}
           {cloud && <small>AI receives the text above. Simple plans are drafted on this device.</small>}
           {prefs.setup && (
             <button disabled={busy} className="link" onClick={() => edit('goal', { day: start, end })}>

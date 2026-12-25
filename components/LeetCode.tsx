@@ -22,33 +22,35 @@ export function LeetCodeTile() {
           <Settings2 />
         </Icon>
       </div>
-      {(['day', 'year'] as const).map((key) => {
-        const daily = key === 'day'
-        if (daily && period === 'Yearly') return null
-        const count = new Set(solves(rows, daily ? range : span(day, 'Yearly')).map((r) => r.source)).size
-        const target =
-          !daily || period === 'Today' ? prefs.trackerGoals?.['leetcode-' + key]?.value : undefined
-        return (
-          <div key={key}>
-            <div className="row">
-              <span>
-                {daily
-                  ? period === 'Today'
-                    ? day === today
-                      ? 'Today'
-                      : fmt(day)
-                    : period
-                  : day.slice(0, 4)}
-              </span>
-              <b>
-                {count}
-                {target ? ' / ' + target : ''} {target && count >= target ? '✓' : ''}
-              </b>
+      <div className="solveStats">
+        {(['day', 'year'] as const).map((key) => {
+          const daily = key === 'day'
+          if (daily && period === 'Yearly') return null
+          const count = new Set(solves(rows, daily ? range : span(day, 'Yearly')).map((r) => r.source)).size
+          const target =
+            !daily || period === 'Today' ? prefs.trackerGoals?.['leetcode-' + key]?.value : undefined
+          return (
+            <div key={key}>
+              <div className="solveCount">
+                <span>
+                  {daily
+                    ? period === 'Today'
+                      ? day === today
+                        ? 'Today'
+                        : fmt(day)
+                      : period
+                    : day.slice(0, 4)}
+                </span>
+                <b>
+                  {count}
+                  {target ? ' / ' + target : ''} {target && count >= target ? '✓' : ''}
+                </b>
+              </div>
+              {target ? <Meter value={ratio(count, target)} /> : null}
             </div>
-            {target ? <Meter value={ratio(count, target)} /> : null}
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
       {period === 'Today' && day <= today && <Practice key={day} />}
       <RepoSync />
       <button className="tileAction" onClick={open}>

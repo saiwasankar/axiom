@@ -1631,3 +1631,76 @@
     flex-basis: 100%;
   }
 }
+
+.solveStats {
+  display: flex;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.solveStats > div {
+  flex: 1;
+  min-width: 0;
+}
+.solveCount,
+.practiceTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.solveCount {
+  font-size: 13px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.solveCount b {
+  color: var(--text);
+  font-size: 16px;
+}
+.practiceTools select {
+  font-size: 13px;
+  padding: 6px 10px;
+  min-width: 0;
+  flex: 1;
+  width: auto;
+  height: 34px;
+}
+.practiceTools .link {
+  font-size: 12px;
+  min-height: 34px;
+}
+.bento .practice {
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.practiceTools {
+  margin-bottom: 4px;
+}
+.plan .notionImport {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+}
+.plan .notionImport summary {
+  cursor: pointer;
+}
+.plan .notionImport[open] summary {
+  margin-bottom: 12px;
+}
+
+:root[data-theme='ink'] .waterCard .glass {
+  margin-left: auto;
+  filter: none;
+  opacity: 1;
+  width: min(30%, 76px);
+  flex-shrink: 0;
+}
+:root[data-theme='ink'] .waterCard .glass > :is(path, ellipse) {
+  stroke: #17375c;
+  stroke-opacity: 1;
+}
+:root[data-theme='ink'] .waterCard .glass .wave {
+  fill: #0072ed;
+}
