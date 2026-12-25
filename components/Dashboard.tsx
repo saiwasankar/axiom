@@ -1,3 +1,4 @@
+import { TargetLabel } from './TargetsReview'
 import { ReadingTile } from './Books'
 import { TaskCapture } from './TaskCapture'
 import { Settings2, Undo2, Trash2 as Bin } from 'lucide-react'
@@ -25,7 +26,7 @@ import {
   Flag,
 } from 'lucide-react'
 import { useApp, Icon, Add, Empty, Meter, Ring, type Page } from './ui'
-import { ActivityTile } from './ActivityTile'
+import { ActivityTile, StravaStats } from './ActivityTile'
 import { isExtra, type Extra, type CardName, type Entry, type Kind, make } from '@/lib/model'
 import {
   pretty,
@@ -239,6 +240,7 @@ function WaterTile() {
       data-card="Water intake"
       className={'panel tile compact tapCard waterCard' + (met ? ' goalMet' : '')}
     >
+      <TargetLabel card="Water intake" />
       <div className="sectionTitle">
         <h3>
           <button onClick={log}>
@@ -686,6 +688,8 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
           </Icon>
         )}
       </div>
+      <TargetLabel card={name} />
+      {k === 'workout' && <StravaStats logs={list} />}
       {content()}
     </section>
   )

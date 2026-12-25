@@ -19,6 +19,7 @@ export function Dictate({
   const [error, setError] = useState('')
   const [lang, setLang] = useState('en-IN')
   const [useAI, setUseAI] = useState(!!cloud)
+  const [retry, setRetry] = useState<(() => void) | undefined>()
   const active = phase !== 'idle'
   useEffect(
     () => () => {
@@ -43,7 +44,14 @@ export function Dictate({
       useAI,
       preview: setPreview,
       processing: () => setPhase('processing'),
-      done: (text, notice) => {
+      done: (text, notice, again) => {
+        setRetry(() => again)
+        if (again) {
+          setPhase('idle')
+          setError(notice)
+          onListening(false)
+          return
+        }
         live.current = null
         setPreview('')
         setPhase('idle')
@@ -58,7 +66,7 @@ export function Dictate({
       <button
         type="button"
         className="link"
-        disabled={phase === 'processing' || (disabled && !active)}
+        disabled={!!retry || phase === 'processing' || (disabled && !active)}
         onClick={start}
         aria-pressed={active}
       >
@@ -72,6 +80,7 @@ export function Dictate({
         onChange={(e) => setLang(e.target.value)}
       >
         <option value="en-IN">English</option>
+        <option value="en-IN-mixed">Hinglish</option>
         <option value="hi-IN">हिन्दी</option>
       </select>
       {cloud && (
@@ -87,6 +96,47 @@ export function Dictate({
       )}
       {phase === 'listening' && <small role="status">Listening · Pause for 3 seconds to finish</small>}
       {preview && <small className="speechPreview">{preview}</small>}
+      {retry && !active && (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setError('')
+              onListening(true)
+              retry()
+            }}
+          >
+            Retry recording
+          </button>
+          {preview && (
+            <button
+              type="button"
+              onClick={() => {
+                onText(preview)
+                live.current?.cancel()
+                live.current = null
+                setRetry(undefined)
+                setPreview('')
+                setError('')
+              }}
+            >
+              Use browser text
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              live.current?.cancel()
+              live.current = null
+              setRetry(undefined)
+              setPreview('')
+              setError('')
+            }}
+          >
+            Discard
+          </button>
+        </>
+      )}
       {error && <small role="alert">{error}</small>}
     </div>
   )

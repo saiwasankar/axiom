@@ -129,6 +129,8 @@ export async function POST(req: NextRequest) {
       return response
     }
     const after = Math.floor(Date.now() / 1000) - 30 * 86400
+    const known = await req.json().catch(() => null)
+    const detailed = new Set<string>(Array.isArray(known?.detailed) ? known.detailed : [])
     const activities = []
     for (let page = 1; page <= 10; page++) {
       const result = await fetch(
@@ -143,6 +145,22 @@ export async function POST(req: NextRequest) {
       }
       if (list.length < 200) break
     }
+    // Keep detail requests bounded and retry missing calories on later syncs.
+    const pending = activities.filter((a) => a.calories == null && !detailed.has(a.stravaId)).slice(0, 5)
+    await Promise.allSettled(
+      pending.map(async (activity) => {
+        const id = activity.stravaId.split('-')[1]
+        const response = await fetch('https://www.strava.com/api/v3/activities/' + id, {
+          headers,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+        })
+        if (response.ok) {
+          const detail = await response.json()
+          if (typeof detail.calories === 'number') activity.calories = detail.calories
+        }
+      }),
+    )
     return remember(json({ connected: true, activities }), session)
   } catch {
     return remember(

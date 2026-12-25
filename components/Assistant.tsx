@@ -1,3 +1,5 @@
+import { TargetsReview } from './TargetsReview'
+import { detect } from '@/lib/targets'
 import { Dictate } from './Dictate'
 import { useState } from 'react'
 import { Sparkles, ArrowRight } from 'lucide-react'
@@ -29,6 +31,10 @@ export default function Assistant() {
   const runAction = useChatActions()
   const [sent, setSent] = useState('')
   async function ask() {
+    if (detect(q).targets.length) {
+      reply('Review the dashboard targets above.')
+      return
+    }
     setSent(q)
     const result = runAction(q)
     if (result) {
@@ -178,12 +184,13 @@ export default function Assistant() {
               }
             }}
             placeholder="What would you like to review or log?"
-            maxLength={2000}
+            maxLength={30000}
           />
+          <TargetsReview text={q} done={set} />
           <Dictate
             onListening={setListening}
             disabled={busy}
-            onText={(text) => set((prev) => (prev + ' ' + text).trim().slice(0, 2000))}
+            onText={(text) => set((prev) => (prev + ' ' + text).trim().slice(0, 30000))}
           />
           <Button disabled={!q.trim() || busy || listening} onClick={ask}>
             {busy ? 'Thinking…' : online ? 'Ask AI' : 'Run locally'}
@@ -227,8 +234,7 @@ function followUps(query: string, online: boolean) {
   if (/^(complete|remove|log|i ate|i studied|add)\b/i.test(query)) return []
   if (/\b(progress|review|how|what|when|show|track|consistent)\b/i.test(query))
     return [query.replace(/\?$/, '') + ' this week', query.replace(/\?$/, '') + ' this month']
-  if (/\b(study|exam|revision)\b/i.test(query))
-    return ['Create a study plan for next week for ' + query]
+  if (/\b(study|exam|revision)\b/i.test(query)) return ['Create a study plan for next week for ' + query]
   return online
     ? ['Break this into daily tasks — ' + query, 'Suggest a first step for ' + query]
     : ['Add task: ' + query, 'Add task: ' + query + ' tomorrow']

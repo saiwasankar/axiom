@@ -3,7 +3,7 @@ import { estimate } from './food'
 import { add, monday } from './dates'
 import { Entry, make } from './model'
 export const commandSchema = z.object({
-  message: z.string().trim().min(1).max(2000),
+  message: z.string().trim().min(1).max(30000),
   day: z.iso.date(),
   summary: z.string().max(8000),
 })

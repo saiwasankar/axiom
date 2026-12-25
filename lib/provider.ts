@@ -23,9 +23,12 @@ export async function transcribeSpeech(audio: Blob, language: string, signal: Ab
     method: 'POST',
     headers: { Authorization: await authorization() },
     body: audio,
-    signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
   })
-  if (!response.ok) throw Error('Transcription unavailable.')
+  if (!response.ok)
+    throw Error(
+      (await response.json().catch(() => null))?.error || 'Upload failed (' + response.status + ').',
+    )
   const { text } = await response.json()
   if (typeof text !== 'string' || !text.trim()) throw Error('Empty transcript.')
   return text.trim()
@@ -39,4 +42,17 @@ export async function requestPlan(body: z.infer<typeof planRequest>) {
 
 export async function readNotion(page: string): Promise<string> {
   return (await request({ page }, '/api/notion')).markdown
+}
+export async function syncNotion(
+  page: string,
+  database: boolean,
+  secret: string,
+): Promise<import('./notion').NotionItem[]> {
+  return (await request({ page, database, secret }, '/api/notion')).items
+}
+export async function extractTargets(
+  message: string,
+  day: string,
+): Promise<{ lines: string[]; remaining: string }> {
+  return request({ message, day, summary: '' }, '/api/assistant?mode=targets')
 }

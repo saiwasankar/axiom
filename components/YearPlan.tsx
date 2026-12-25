@@ -1,4 +1,6 @@
 'use client'
+import { TargetsReview } from './TargetsReview'
+import { detect } from '@/lib/targets'
 import { Dictate } from './Dictate'
 import { useState } from 'react'
 import { Plus, Trash2, Sparkles, ArrowRight } from 'lucide-react'
@@ -122,15 +124,15 @@ function Planner({ close }: { close: () => void }) {
   const [page, setPage] = useState('')
   const [source, setSource] = useState('')
   function append(text: string) {
-    setMessage((prev) => [prev.trim(), text.trim()].filter(Boolean).join('\n').slice(0, 6000))
+    setMessage((prev) => [prev.trim(), text.trim()].filter(Boolean).join('\n').slice(0, 30000))
   }
   async function importText(load: () => Promise<string>) {
     setBusy(true)
     setError('')
     try {
       const text = (await load()).trim()
-      if (!text || message.length + text.length + Number(!!message) > 6000)
-        throw Error('Paste a shorter selection of your goals (up to 6,000 characters).')
+      if (!text || message.length + text.length + Number(!!message) > 30000)
+        throw Error('Paste a shorter selection of your goals (up to 30,000 characters).')
       append(text)
       setPage('')
     } catch (e) {
@@ -140,6 +142,8 @@ function Planner({ close }: { close: () => void }) {
     }
   }
   async function generate(ai: boolean) {
+    if (detect(message).targets.length)
+      return setError('Apply the dashboard targets first or edit your text.')
     setError('')
     setBusy(true)
     try {
@@ -219,13 +223,30 @@ function Planner({ close }: { close: () => void }) {
             <textarea
               aria-label="Your goals"
               rows={4}
-              maxLength={6000}
+              maxLength={30000}
               disabled={busy}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={
                 'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
               }
+            />
+            <TargetsReview
+              text={message}
+              finish={(remaining, patch) => {
+                setMessage(remaining)
+                setError('')
+                if (!remaining && !draft.length) {
+                  update({
+                    name: name.trim() || prefs.name,
+                    setup: true,
+                    themePending: !prefs.setup,
+                    ...patch,
+                  })
+                  close()
+                  go('Dashboard')
+                } else update(patch)
+              }}
             />
             <Dictate onListening={setListening} disabled={busy} onText={append} />
           </div>
@@ -234,7 +255,7 @@ function Planner({ close }: { close: () => void }) {
               <button
                 key={example}
                 disabled={busy}
-                onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 6000))}
+                onClick={() => setMessage((message.trimEnd() + ' ' + example).trim().slice(0, 30000))}
               >
                 <Plus size={13} />
                 {example}
@@ -447,9 +468,26 @@ function Planner({ close }: { close: () => void }) {
               <textarea
                 disabled={busy}
                 value={message}
-                maxLength={6000}
+                maxLength={30000}
                 placeholder="I only have three evenings a week."
                 onChange={(e) => setMessage(e.target.value)}
+              />
+              <TargetsReview
+                text={message}
+                finish={(remaining, patch) => {
+                  setMessage(remaining)
+                  setError('')
+                  if (!remaining && !draft.length) {
+                    update({
+                      name: name.trim() || prefs.name,
+                      setup: true,
+                      themePending: !prefs.setup,
+                      ...patch,
+                    })
+                    close()
+                    go('Dashboard')
+                  } else update(patch)
+                }}
               />
               <Dictate onListening={setListening} disabled={busy} onText={append} />
               <Button disabled={busy || !valid || !message.trim()} onClick={() => generate(true)}>

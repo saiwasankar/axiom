@@ -3,23 +3,31 @@ const maxBytes = 4_000_000
 
 export async function transcribe(req: Request) {
   const type = req.headers.get('content-type')?.split(';')[0]
-  if (!type || !['audio/webm', 'audio/mp4', 'audio/ogg'].includes(type))
+  if (!type || !['audio/wav', 'audio/webm', 'audio/mp4', 'audio/ogg'].includes(type))
     return fail('Unsupported recording format.', 415)
   if (Number(req.headers.get('content-length')) > maxBytes) return fail('Recording too large.', 413)
   const audio = await req.blob()
   if (!audio.size || audio.size > maxBytes) return fail('Invalid recording size.', 400)
-  const language = new URL(req.url).searchParams.get('lang') === 'hi-IN' ? 'Hindi' : 'Indian English'
+  const lang = new URL(req.url).searchParams.get('lang')
+  const language =
+    lang === 'en-IN-mixed'
+      ? 'Hinglish (mixed Hindi and English)'
+      : lang === 'hi-IN'
+        ? 'Hindi'
+        : 'Indian English'
   const prompt =
     'The speaker uses ' +
     language +
     ' and may switch between Hindi and English. ' +
     'Preserve names, task details, dates, times, quantities and units. Keep the original languages.'
-  const signal = AbortSignal.any([req.signal, AbortSignal.timeout(25000)])
+  const signal = AbortSignal.any([req.signal, AbortSignal.timeout(55000)])
   try {
     const key = process.env.GEMINI_API_KEY
     let text: unknown
     if (key) {
-      const model = encodeURIComponent(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite')
+      const model = encodeURIComponent(
+        process.env.GEMINI_TRANSCRIPTION_MODEL || process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      )
       const response = await fetch(
         'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
         {
@@ -55,7 +63,7 @@ export async function transcribe(req: Request) {
           signal,
         },
       )
-      if (!response.ok) throw Error()
+      if (!response.ok) return fail('Speech provider returned ' + response.status + '.', 502)
       const parts = (await response.json()).candidates?.[0]?.content?.parts
       text = parts
         ?.filter((p: { thought?: boolean }) => !p.thought)
@@ -73,7 +81,7 @@ export async function transcribe(req: Request) {
         body: form,
         signal,
       })
-      if (!response.ok) throw Error()
+      if (!response.ok) return fail('Speech provider returned ' + response.status + '.', 502)
       text = (await response.json()).text
     }
     if (typeof text !== 'string' || !text.trim() || text.trim() === '[silence]')

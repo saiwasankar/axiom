@@ -1,3 +1,4 @@
+import { arrange } from '@/lib/targets'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { cloud } from '@/lib/storage'
 import { imports } from '@/lib/strava'
@@ -24,6 +25,11 @@ export function StravaProvider({ children }: { children: ReactNode }) {
       if (!token) throw Error()
       const response = await fetch('/api/strava?action=' + action, {
         method: 'POST',
+        body: JSON.stringify({
+          detailed: latest.current.rows
+            .filter((r) => r.stravaId && r.calories != null)
+            .map((r) => r.stravaId),
+        }),
         headers: { Authorization: 'Bearer ' + token },
       })
       const result = await response.json()
@@ -41,14 +47,9 @@ export function StravaProvider({ children }: { children: ReactNode }) {
         const items = imports(data.records, result.activities)
         const enable = action === 'linked'
         if (items.length || enable) {
-          const hidden = prefs.hidden.filter((name) => name !== 'Running' && name !== 'Cycling')
-          const order: typeof prefs.order = prefs.order.filter((name) => name !== 'Running' && name !== 'Cycling')
-          order.splice(order.indexOf('Gym & Fitness') + 1, 0, 'Running', 'Cycling')
-          update(enable ? { hidden, order } : {}, items)
+          update(enable ? arrange(prefs, ['Running', 'Cycling', 'Walking', 'Gym & Fitness']) : {}, items)
         }
-        setNotice(
-          result.activities.length + ' runs and rides in the last 30 days · ' + items.length + ' updated',
-        )
+        setNotice(result.activities.length + ' activities in the last 30 days · ' + items.length + ' updated')
       } else if (action === 'disconnect') setNotice('Disconnected. Imported activities are saved.')
       else if (action === 'linked') setNotice('Connection expired. Try again.')
     } catch {
@@ -80,7 +81,7 @@ export function StravaProvider({ children }: { children: ReactNode }) {
             <div className="stack">
               <small>
                 {notice ||
-                  'Sync 30 days of runs and rides, including private activities. Connecting shows both cards on your dashboard.'}
+                  'Sync 30 days of activities, including private activities. Connecting shows fitness cards on your dashboard.'}
               </small>
               <div className="actions">
                 {connected && (

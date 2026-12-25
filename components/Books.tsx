@@ -1,3 +1,4 @@
+import { TargetLabel } from './TargetsReview'
 import { BookOpen, Check, Library, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { add, days, fmt, monday } from '@/lib/dates'
@@ -45,6 +46,7 @@ export function ReadingTile() {
   const read = sum(kind(selected, 'reading').filter((r) => r.parent === current?.id))
   return (
     <section className="panel tile compact tapCard readingCard" data-card="Books">
+      <TargetLabel card="Books" />
       <div className="sectionTitle">
         <h3>
           <button onClick={turn}>

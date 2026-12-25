@@ -49,7 +49,7 @@ export const labels: Record<Kind, string> = {
   subscription: 'Subscription',
 }
 export const isFinance = (k: Kind) => ['money', 'budget', 'saving', 'subscription'].includes(k)
-export const extras = ['Steps', 'Running', 'Cycling', 'Meditation'] as const
+export const extras = ['Steps', 'Running', 'Cycling', 'Walking', 'Meditation'] as const
 export type Extra = (typeof extras)[number]
 export const isExtra = (name: string): name is Extra => extras.some((x) => x === name)
 const standardCards = [
@@ -132,6 +132,9 @@ export const entrySchema = z
     category: str.optional(),
     note: z.string().max(12000).optional(),
     tags: str.optional(),
+    notionId: str.optional(),
+    notionRevision: str.optional(),
+    distanceKm: num.optional(),
     stravaId: str.optional(),
     movingSeconds: num.optional(),
     elevation: num.optional(),
@@ -206,6 +209,16 @@ export const prefsSchema = z
       }
     }),
     setup: z.boolean(),
+    manualLayout: z.boolean().optional(),
+    trackerGoals: z
+      .record(
+        z.string(),
+        z.object({ card: z.enum(cards), field: str, value: num, unit: str, frequency: str }),
+      )
+      .optional(),
+    notionTargets: z.record(z.string(), str).optional(),
+    notionLink: str.optional(),
+    notionDatabase: z.boolean().optional(),
     themePending: z.boolean().optional(),
     theme: z.enum(['classic', 'alpine', 'aurora', 'ink']).optional(),
     currentBook: z.uuid().optional(),
@@ -241,6 +254,8 @@ export const prefsSchema = z
     const missing = extras.filter((name) => !prefs.order.includes(name))
     return {
       ...prefs,
+      manualLayout:
+        prefs.manualLayout ?? prefs.order.filter((c) => !isExtra(c)).join('|') !== standardCards.join('|'),
       order: [...new Set([...prefs.order, ...missing])],
       hidden: [...new Set([...prefs.hidden, ...missing])],
     }
@@ -250,6 +265,7 @@ export const initial: Prefs = {
   name: 'Sai',
   zone: 'Asia/Kolkata',
   setup: false,
+  manualLayout: false,
   order: [...cards],
   hidden: [...extras],
   rest: [],

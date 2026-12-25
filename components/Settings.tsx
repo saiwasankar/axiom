@@ -1,3 +1,4 @@
+import { Notion } from './Notion'
 import { StravaSettings } from './Strava'
 import { useState } from 'react'
 import { useApp, Head, Panel, Button, Pop, Field } from './ui'
@@ -106,10 +107,11 @@ function Schedule({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }
 }
 export default function Settings() {
   const { prefs, update, show, data, replace, today, message, unlocked, unlock } = useApp()
-  const [p, set] = useState(prefs),
+  const [changes, set] = useState<Partial<Prefs>>({}),
     [restore, setRestore] = useState<Data>(),
     [code, setCode] = useState('')
-  const patch = (x: Partial<Prefs>) => set({ ...p, ...x })
+  const p = { ...prefs, ...changes }
+  const patch = (x: Partial<Prefs>) => set({ ...changes, ...x })
   const locked = prefs.pin && !unlocked
   return (
     <>
@@ -122,13 +124,15 @@ export default function Settings() {
         </Button>
       </Head>
       <StravaSettings />
+      {cloud && <Notion />}
       <div className="two">
         <Panel title="Preferences">
           <form
             className="stack"
             onSubmit={(e) => {
               e.preventDefault()
-              update({ ...p, hidden: prefs.hidden, order: prefs.order, name: p.name.trim() })
+              update({ ...changes, name: p.name.trim() })
+              set({})
               message('Preferences saved')
             }}
           >
@@ -198,7 +202,7 @@ export default function Settings() {
                       onClick={() => {
                         if (confirm('Replace all current data with this backup?')) {
                           replace(restore)
-                          set(restore.prefs)
+                          set({})
                           setRestore(undefined)
                           unlock(false)
                         }

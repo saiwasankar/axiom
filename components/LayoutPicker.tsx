@@ -1,3 +1,4 @@
+import { arrange } from '@/lib/targets'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Button, Icon } from './ui'
 import { type Prefs, cards, extras, isExtra } from '@/lib/model'
@@ -10,7 +11,7 @@ export function LayoutPicker({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>
     const a = order.indexOf(active[i]),
       b = order.indexOf(active[i + n])
     ;[order[a], order[b]] = [order[b], order[a]]
-    patch({ order })
+    patch({ order, manualLayout: true })
   }
   return (
     <div className="layoutList">
@@ -26,9 +27,7 @@ export function LayoutPicker({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>
               <input
                 type="checkbox"
                 checked={enabled}
-                onChange={() =>
-                  patch({ hidden: enabled ? [...p.hidden, name] : p.hidden.filter((x) => x !== name) })
-                }
+                onChange={() => patch(enabled ? { hidden: [...p.hidden, name] } : arrange(p, [name]))}
               />
             </label>
           )
@@ -70,7 +69,10 @@ export function LayoutPicker({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>
           </div>
         )
       })}
-      <Button variant="ghost" onClick={() => patch({ order: [...cards], hidden: [...extras] })}>
+      <Button
+        variant="ghost"
+        onClick={() => patch({ manualLayout: false, order: [...cards], hidden: [...extras] })}
+      >
         Reset layout
       </Button>
     </div>

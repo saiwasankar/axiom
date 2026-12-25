@@ -1,3 +1,4 @@
+import { segments, joinSpeech } from './audio'
 import { transcribeSpeech } from './provider'
 
 type Recognition = {
@@ -36,7 +37,7 @@ type Options = {
   useAI: boolean
   preview: (text: string) => void
   processing: () => void
-  done: (text: string, notice: string) => void
+  done: (text: string, notice: string, retry?: () => void) => void
 }
 
 export function startDictation({ lang, useAI, preview, processing, done }: Options) {
@@ -54,7 +55,7 @@ export function startDictation({ lang, useAI, preview, processing, done }: Optio
   let emptyRestarts = 0
   let bytes = 0
   const chunks: Blob[] = []
-  const transcript = () => [previous, current].filter(Boolean).join(' ')
+  const transcript = () => joinSpeech(previous, current)
 
   function release() {
     window.clearTimeout(timer)
@@ -96,15 +97,39 @@ export function startDictation({ lang, useAI, preview, processing, done }: Optio
     recognition = undefined
     if (abort.signal.aborted) return
     let text = transcript()
-    if (recording && bytes && bytes <= 4_000_000) {
+    if (recording && bytes) {
       const audio = new Blob(chunks, { type: recording.mimeType.split(';')[0] })
-      try {
-        text = await transcribeSpeech(audio, lang, abort.signal)
-      } catch {
-        notice = text
-          ? 'AI unavailable. Used the browser transcript.'
-          : 'Couldn’t transcribe the recording. Try again or switch to Browser.'
+      let completed = 0,
+        assembled = ''
+      async function upload() {
+        processing()
+        try {
+          const decoder = new OfflineAudioContext(1, 1, 16000)
+          const decoded = await decoder.decodeAudioData(await audio.arrayBuffer()).catch(() => null)
+          if (!decoded && audio.size > 4000000) throw Error('Cannot decode this recording. Use browser text.')
+          const files = decoded ? segments(decoded.getChannelData(0), decoded.sampleRate) : [audio]
+          let index = 0
+          for (const file of files) {
+            if (index++ < completed) continue
+            for (let attempt = 0; ; attempt++) {
+              if (abort.signal.aborted) return
+              try {
+                const phrase = await transcribeSpeech(file, lang, abort.signal)
+                assembled = joinSpeech(assembled, phrase)
+                completed++
+                break
+              } catch (error) {
+                if (attempt >= 2 || abort.signal.aborted) throw error
+                await new Promise((resolve) => setTimeout(resolve, 750 * (attempt + 1)))
+              }
+            }
+          }
+          if (!abort.signal.aborted) done(assembled, notice)
+        } catch (error) {
+          if (!abort.signal.aborted) done('', (error as Error).message + ' Recording kept for retry.', upload)
+        }
       }
+      return upload()
     }
     if (!abort.signal.aborted)
       done(text, notice || (text ? '' : 'No speech captured. Check your microphone and try again.'))
@@ -121,7 +146,7 @@ export function startDictation({ lang, useAI, preview, processing, done }: Optio
     try {
       const session = new Speech()
       recognition = session
-      session.lang = lang
+      session.lang = lang === 'en-IN-mixed' ? 'en-IN' : lang
       session.interimResults = true
       session.continuous = true
       session.onspeechstart = activity
@@ -187,7 +212,7 @@ export function startDictation({ lang, useAI, preview, processing, done }: Optio
       if (!event.data.size || abort.signal.aborted) return
       chunks.push(event.data)
       bytes += event.data.size
-      if (bytes >= 3_800_000) void stop('Recording limit reached. Dictate again to continue.')
+      if (bytes >= 24_000_000) void stop('Recording limit reached. Dictate again to continue.')
     }
     capture.onerror = () => {
       recorder = undefined

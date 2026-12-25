@@ -14,8 +14,8 @@ export const planRequest = z
     start: z.iso.date(),
     end: z.iso.date(),
     goals: z.array(objective).max(8),
-    message: z.string().trim().max(6000),
-    history: z.array(z.string().max(6000)).max(3).optional(),
+    message: z.string().trim().max(30000),
+    history: z.array(z.string().max(30000)).max(3).optional(),
   })
   .refine(
     (r) =>
