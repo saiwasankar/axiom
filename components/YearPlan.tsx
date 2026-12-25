@@ -1,6 +1,7 @@
 'use client'
 import { TargetsReview } from './TargetsReview'
-import { detect } from '@/lib/targets'
+import { make } from '@/lib/model'
+import { detect, targetPatch, type Target } from '@/lib/targets'
 import { Dictate } from './Dictate'
 import { useState } from 'react'
 import { Plus, Trash2, Sparkles, ArrowRight } from 'lucide-react'
@@ -117,6 +118,8 @@ function Planner({ close }: { close: () => void }) {
   const [draft, setDraft] = useState<Draft[]>([])
   const [intention, setIntention] = useState(prefs.intention ?? '')
   const [message, setMessage] = useState('')
+  const [pending, setPending] = useState<Target[]>([])
+  const [extras, setExtras] = useState<string[]>([])
   const [history, setHistory] = useState<string[]>([])
   const [error, setError] = useState('')
   const [listening, setListening] = useState(false)
@@ -125,6 +128,63 @@ function Planner({ close }: { close: () => void }) {
   const [page, setPage] = useState('')
   const [source, setSource] = useState('')
   const [ideas, setIdeas] = useState<{ input: string; items?: string[]; failed?: boolean }>()
+  const parsed = detect(message)
+  function extraEntries(planned: typeof rows = []) {
+    const existing = new Set(
+      [...rows, ...planned]
+        .filter(
+          (r) => r.kind === 'task' && r.repeat === 'Daily' && (!r.end || r.end >= start) && r.day <= end,
+        )
+        .map((r) => r.title.trim().toLowerCase()),
+    )
+    return extras
+      .filter((title) => !existing.has(title.toLowerCase()))
+      .map((title) => make('task', start, { title, end, repeat: 'Daily', tags: 'Daily routine' }))
+  }
+  function choices(label: string, items: string[]) {
+    return (
+      <div className="yearWord">
+        <small>{label}</small>
+        <div className="exampleGoals">
+          {items.map((item) => {
+            const selected = extras.includes(item)
+            return (
+              <button
+                key={item}
+                type="button"
+                disabled={busy}
+                aria-pressed={selected}
+                onClick={() => setExtras(selected ? extras.filter((x) => x !== item) : [...extras, item])}
+              >
+                {selected ? '✓ ' : '+ '}
+                {item}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+  const basics = ['Go for a run', 'Take a walk', 'Read before bed', 'Plan tomorrow']
+  const quick = choices('Optional daily tasks', [
+    ...new Set([...basics, ...extras.filter((x) => !draft.length || !ideas?.items?.includes(x))]),
+  ])
+  function targetsPreview(items: Target[]) {
+    return items.length ? (
+      <div className="panel stack">
+        <strong>Dashboard targets</strong>
+        {items.map((t) => (
+          <div key={t.field} className="row">
+            <span>{t.card === 'Nutrition' ? t.field : t.card}</span>
+            <b>
+              {t.value} {t.unit} / {t.frequency}
+            </b>
+          </div>
+        ))}
+        <small>Saved with your plan</small>
+      </div>
+    ) : null
+  }
   async function analyze(input: string) {
     setIdeas({ input })
     try {
@@ -138,6 +198,7 @@ function Planner({ close }: { close: () => void }) {
     const input = [message.trim(), text.trim()].filter(Boolean).join('\n').slice(0, 30000)
     setMessage(input)
     if (cloudVoice && cloud) void analyze(input)
+    if (!draft.length && detect(input).remaining.trim()) void generate(!!(cloudVoice && cloud), input)
   }
   const currentIdeas = ideas?.input === message ? ideas : undefined
   const suggestions =
@@ -207,9 +268,11 @@ function Planner({ close }: { close: () => void }) {
       setBusy(false)
     }
   }
-  async function generate(ai: boolean) {
-    if (detect(message).targets.length)
-      return setError('Apply the dashboard targets first or edit your text.')
+  async function generate(ai: boolean, input = message) {
+    const { remaining, targets } = detect(input)
+    const goalText = targets.length ? remaining : input
+    if (!goalText.trim()) return setError('Apply your targets or describe a goal.')
+    if (ai && !draft.length && ideas?.input !== input && input === message) void analyze(input)
     setError('')
     setBusy(true)
     try {
@@ -218,13 +281,17 @@ function Planner({ close }: { close: () => void }) {
             start,
             end,
             goals: draft.map((g) => objective.parse(g)),
-            message,
-            history: history.slice(-3),
+            message: goalText,
+            history: history.slice(-3).map((text) => {
+              const parsed = detect(text)
+              return parsed.targets.length ? parsed.remaining : text
+            }),
           })
-        : localDrafts(message, start, end)
+        : localDrafts(goalText, start, end)
+      setPending([...new Map([...pending, ...targets].map((t) => [t.field, t])).values()])
       setDraft(result)
       setSource(ai ? 'AI suggestions' : 'Local suggestions')
-      setHistory([...history, message])
+      setHistory([...history, input])
       setMessage('')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Please try again.')
@@ -254,9 +321,16 @@ function Planner({ close }: { close: () => void }) {
         return setError('A goal named “' + goal.title + '” already exists. Choose a distinct name.')
       titles.add(goal.title.trim().toLowerCase())
     }
+    const planned = draft.flatMap((g) => planEntries(g, start, prefs))
     update(
-      { intention, name: name.trim() || prefs.name, setup: true, themePending: !prefs.setup },
-      draft.flatMap((g) => planEntries(g, start, prefs)),
+      {
+        ...(pending.length ? targetPatch(prefs, pending) : {}),
+        intention,
+        name: name.trim() || prefs.name,
+        setup: true,
+        themePending: !prefs.setup,
+      },
+      [...planned, ...extraEntries(planned)],
     )
     close()
     setPeriod('Today')
@@ -266,25 +340,12 @@ function Planner({ close }: { close: () => void }) {
   const reviewing = !!draft.length
   return (
     <div className="easyPlan stack">
-      <h1>{reviewing ? 'Your plan' : 'What’s your goal?'}</h1>
-      {!reviewing && <small>Speak or type your goal. Cloud AI suggests next steps after dictation.</small>}
+      <h1>{reviewing ? 'Your plan' : 'Plan your year'}</h1>
+      {!reviewing && (
+        <small>Dictate your goals to draft daily tasks, or type them below. Review before saving.</small>
+      )}
       {!reviewing && (
         <section className="stack">
-          <div className="goalPad">
-            <Dictate onListening={setListening} disabled={busy} onText={dictated} />
-            <textarea
-              aria-label="Your goals"
-              rows={2}
-              maxLength={30000}
-              disabled={busy}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={
-                'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
-              }
-            />
-            {suggestions}
-          </div>
           <div className="planBasics">
             <Field label="Your name (optional)">
               <input
@@ -316,24 +377,48 @@ function Planner({ close }: { close: () => void }) {
               ))}
             </div>
           </div>
-          <TargetsReview
-            text={message}
-            finish={(remaining, patch) => {
-              setMessage(remaining)
-              setError('')
-              if (!remaining && !draft.length) {
-                update({
-                  intention,
-                  name: name.trim() || prefs.name,
-                  setup: true,
-                  themePending: !prefs.setup,
-                  ...patch,
-                })
-                close()
-                go('Dashboard')
-              } else update(patch)
-            }}
-          />
+          <strong>What do you want to achieve in {year}?</strong>
+          <div className="goalPad">
+            <Dictate onListening={setListening} disabled={busy} onText={dictated} />
+            <textarea
+              aria-label="Your goals"
+              rows={2}
+              maxLength={30000}
+              disabled={busy}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={
+                'Read 12 books this year. I have 15 minutes before bed.\nBuild a portfolio by June.'
+              }
+            />
+            {suggestions}
+          </div>
+          {quick}
+          {parsed.targets.length && parsed.remaining.trim() ? (
+            targetsPreview(parsed.targets)
+          ) : (
+            <TargetsReview
+              text={message}
+              finish={(remaining, patch) => {
+                setMessage(remaining)
+                setError('')
+                if (!remaining && !draft.length) {
+                  update(
+                    {
+                      intention,
+                      name: name.trim() || prefs.name,
+                      setup: true,
+                      themePending: !prefs.setup,
+                      ...patch,
+                    },
+                    extraEntries(),
+                  )
+                  close()
+                  go('Dashboard')
+                } else update(patch)
+              }}
+            />
+          )}
           <details className="notionImport">
             <summary>Import from Notion</summary>
             {cloud && (
@@ -364,22 +449,28 @@ function Planner({ close }: { close: () => void }) {
               />
             </label>
           </details>
-          {!detect(message).targets.length && (
-            <div className="actions">
-              {cloud && (
-                <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
-                  <Sparkles />
-                  {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
+          {!message.trim() && extras.length ? (
+            <Button disabled={busy} onClick={save}>
+              Save daily tasks
+            </Button>
+          ) : (
+            (!parsed.targets.length || parsed.remaining.trim()) && (
+              <div className="actions">
+                {cloud && (
+                  <Button disabled={busy || !message.trim()} onClick={() => generate(true)}>
+                    <Sparkles />
+                    {waiting ? 'Please wait…' : 'Suggest tasks with AI'}
+                  </Button>
+                )}
+                <Button
+                  variant={cloud ? 'outline' : 'default'}
+                  disabled={busy || !message.trim()}
+                  onClick={() => generate(false)}
+                >
+                  Make a simple plan <ArrowRight />
                 </Button>
-              )}
-              <Button
-                variant={cloud ? 'outline' : 'default'}
-                disabled={busy || !message.trim()}
-                onClick={() => generate(false)}
-              >
-                Make a simple plan <ArrowRight />
-              </Button>
-            </div>
+              </div>
+            )
           )}
           {cloud && <small>AI receives the text above. Simple plans are drafted on this device.</small>}
           {prefs.setup && (
@@ -399,6 +490,7 @@ function Planner({ close }: { close: () => void }) {
               disabled={busy}
               onClick={() => {
                 setMessage(history[0])
+                setPending([])
                 setDraft([])
                 setHistory([])
                 setError('')
@@ -407,6 +499,18 @@ function Planner({ close }: { close: () => void }) {
               Edit goals
             </button>
           </div>
+          {targetsPreview(pending)}
+          {ideas &&
+            ideas.input === history[0] &&
+            (!ideas.items ? (
+              <small>Finding ideas…</small>
+            ) : ideas.items.length ? (
+              choices(
+                'Suggested by AI · Optional daily tasks',
+                ideas.items.filter((x) => !basics.includes(x)),
+              )
+            ) : null)}
+          {quick}
           {draft.map((g, i) => {
             const phases = schedule(g, start, prefs)
             const first = phases.find((p) => p.dates.length)

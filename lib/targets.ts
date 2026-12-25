@@ -1,4 +1,13 @@
 import { type Prefs, type CardName, extras } from './model'
+export function dashboardOrder(p: Prefs) {
+  if (p.manualLayout) return p.order
+  const top: CardName[] = ['Top priorities', 'Tasks', 'Daily progress']
+  const lower: CardName[] = ['Water intake', 'Sleep']
+  const middle = p.order.filter((c) => !top.includes(c) && !lower.includes(c))
+  const index = middle.indexOf('Journal')
+  middle.splice(index < 0 ? middle.length : index, 0, ...lower)
+  return [...top, ...middle].filter((c) => p.order.includes(c))
+}
 export function arrange(p: Prefs, enabled: CardName[]) {
   if (!enabled.length) return { hidden: p.hidden, order: p.order }
   const active = Object.values(p.trackerGoals || {}).map((t) => t.card)
@@ -23,7 +32,7 @@ export function arrange(p: Prefs, enabled: CardName[]) {
       )
     const rest = order.filter((c) => !focus.includes(c))
     rest.splice(Math.max(0, rest.indexOf('Top priorities') + 1), 0, ...focus)
-    return { hidden, order: rest }
+    return { hidden, order: dashboardOrder({ ...p, order: rest }) }
   }
   return { hidden, order }
 }

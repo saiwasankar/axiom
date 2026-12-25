@@ -1,13 +1,13 @@
-import { arrange } from '@/lib/targets'
+import { arrange, dashboardOrder } from '@/lib/targets'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Button, Icon } from './ui'
 import { type Prefs, cards, extras, isExtra } from '@/lib/model'
 import { activityIcons } from './ActivityTile'
 
 export function LayoutPicker({ p, patch }: { p: Prefs; patch: (x: Partial<Prefs>) => void }) {
-  const active = p.order.filter((name) => !p.hidden.includes(name))
+  const active = dashboardOrder(p).filter((name) => !p.hidden.includes(name))
   function move(i: number, n: number) {
-    const order = p.order.slice()
+    const order = dashboardOrder(p).slice()
     const a = order.indexOf(active[i]),
       b = order.indexOf(active[i + n])
     ;[order[a], order[b]] = [order[b], order[a]]

@@ -64,3 +64,76 @@ test('quick setup, period logging, review and responsive controls', async ({ pag
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w + 1)
   }
 })
+
+test('dictation drafts tasks alongside targets and opt-in daily extras', async ({ page }) => {
+  await mockWorkspace(page, true)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', { value: undefined })
+    class Speech {
+      onresult!: (event: unknown) => void
+      onend!: () => void
+      start() {
+        this.onresult({
+          results: [
+            [
+              {
+                transcript:
+                  'Complete DSA, learn a new language and eat healthy. Drink 4 L of water daily. Also complete 90 g of protein intake daily.',
+              },
+            ],
+          ],
+        })
+      }
+      stop() {
+        this.onend()
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Speech, webkitSpeechRecognition: Speech })
+  })
+  await enterCode(page)
+  await page.getByLabel('Plan year').selectOption({ index: 0 })
+  let input = ''
+  await page.route('**/api/assistant?mode=addons', (r) =>
+    r.fulfill({ json: { ideas: ['Review yesterday’s mistakes'] } }),
+  )
+  await page.route('**/api/assistant?mode=plan', (r) => {
+    const { start, end, message } = r.request().postDataJSON()
+    input = message
+    return r.fulfill({
+      json: {
+        goals: [
+          {
+            title: 'Learn DSA',
+            unit: 'questions',
+            target: 50,
+            end,
+            months: Array.from({ length: 13 - Number(start.slice(5, 7)) }, () => ({
+              milestone: 'Learn arrays',
+              action: 'Practice arrays',
+              weight: 1,
+              daysPerWeek: 7,
+            })),
+          },
+        ],
+      },
+    })
+  })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).first().click()
+  await click('Dictate')
+  await click('Stop listening')
+  await expect(page.getByText('Save plan', { exact: true })).toBeVisible()
+  expect(input).toMatch(/DSA/)
+  expect(input).not.toMatch(/water|protein/)
+  await expect(page.getByText('4000 ml / day')).toBeVisible()
+  await expect(page.getByText('90 g / day')).toBeVisible()
+  await click('+ Review yesterday’s mistakes')
+  await click('Save plan')
+  await click('Use this theme')
+  await click('Save changes')
+  const board = page.locator('.packed')
+  await expect(board.locator('[data-card]').first()).toHaveAttribute('data-card', 'Top priorities')
+  await expect(board).toContainText('Practice arrays')
+  await expect(board).toContainText('Review yesterday’s mistakes')
+  await expect(board).not.toContainText('Go for a run')
+})

@@ -1,5 +1,5 @@
 import { practiceTask } from '@/lib/practice'
-import { arrange } from '@/lib/targets'
+import { arrange, dashboardOrder } from '@/lib/targets'
 import { LateGroup, ReviewLink } from './Review'
 import { LeetCodeTile } from './LeetCode'
 import { TargetLabel } from './TargetsReview'
@@ -408,15 +408,13 @@ export function Dashboard() {
     ),
     range,
   )
-  const visible = prefs.order.filter((card) => !prefs.hidden.includes(card))
+  const visible = dashboardOrder(prefs).filter((card) => !prefs.hidden.includes(card))
   const taskIndex = visible.indexOf('Tasks')
   const priorityIndex = visible.indexOf('Top priorities')
   const stackTasks = taskIndex >= 0 && priorityIndex >= 0 && Math.abs(taskIndex - priorityIndex) === 1
   const stackStart = Math.min(taskIndex, priorityIndex)
   return (
     <div className="stack">
-      <NowNext />
-      <ReviewLink />
       <div className="bento packed">
         {visible.map((c, index) => {
           if (stackTasks && index === stackStart)
@@ -437,6 +435,8 @@ export function Dashboard() {
           </button>
         )}
       </div>
+      <NowNext />
+      <ReviewLink />
     </div>
   )
 }

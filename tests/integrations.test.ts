@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { detect, targetPatch, arrange } from '../lib/targets'
+import { detect, targetPatch, arrange, dashboardOrder } from '../lib/targets'
 import { initial, prefsSchema, entrySchema } from '../lib/model'
 import { segments, joinSpeech } from '../lib/audio'
 import { notionItem, notionChanges } from '../lib/notion'
@@ -18,6 +18,20 @@ test('target detection, units, ordering and persistence', () => {
   assert.equal(detect('ran 5 km yesterday').targets.length, 0)
   assert.equal(detect('cycle 12 miles weekly').targets[0].frequency, 'week')
   assert.deepEqual(arrange({ ...initial, manualLayout: true }, ['Walking']).order, initial.order)
+})
+test('active hydration and sleep goals stay below work, manual layouts win', () => {
+  const { targets, remaining } = detect(
+    'I want to complete DSA, learn new language and also get a leaner physic, leaner body. Eat healthy. Drink 4 L of water daily. Also complete 90 g of protein intake daily. Sleep 8 hours daily.',
+  )
+  assert.match(remaining, /DSA/)
+  assert.doesNotMatch(remaining, /water|protein|Sleep/)
+  const p = { ...initial, ...targetPatch(initial, targets) }
+  assert.equal(p.water, 4000)
+  assert.equal(p.protein, 90)
+  assert.deepEqual(p.order.slice(0, 3), ['Top priorities', 'Tasks', 'Daily progress'])
+  for (const name of ['Water intake', 'Sleep'] as const)
+    assert.ok(p.order.indexOf(name) > p.order.indexOf('Study'))
+  assert.deepEqual(dashboardOrder({ ...initial, manualLayout: true }), initial.order)
 })
 test('Notion revisions update one record and skip unchanged records', () => {
   const item = notionItem('a', 'Habit: Practice', 'Habit', '2026-12-28')!
