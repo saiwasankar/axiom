@@ -1723,3 +1723,76 @@
   width: min(30%, 76px);
   flex-shrink: 0;
 }
+
+.daily {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+  margin-block: 4px 12px;
+}
+.daily summary {
+  cursor: pointer;
+  color: var(--blue);
+  padding-block: 6px;
+}
+.daily small,
+.brief p {
+  color: var(--sub);
+  line-height: 1.6;
+}
+.brief {
+  display: grid;
+  gap: 4px;
+}
+.brief .link {
+  justify-self: start;
+}
+.dayActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.dayActions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dayFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+  margin-block: 10px;
+}
+.dayFields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.daily input:not([type='checkbox']),
+.daily select,
+.daily textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.daily .stack,
+.daily .dictate,
+.daily > * {
+  min-width: 0;
+}
+.daily .dictate {
+  flex-wrap: wrap;
+}
+.draftRow {
+  padding: 12px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.draftRow .dayActions {
+  justify-content: space-between;
+}
+.daily [role='alert'] {
+  color: var(--blue);
+}

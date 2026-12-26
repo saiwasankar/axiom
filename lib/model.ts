@@ -102,6 +102,7 @@ export const stages = [
 ]
 const num = z.number().nonnegative().max(1e10)
 const str = z.string().max(1000)
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const day = z.iso.date().refine((s) => s >= '1900-01-01' && s <= '2200-12-31')
 const optionalNumbers = {
   calories: num.optional(),
@@ -149,6 +150,10 @@ export const entrySchema = z
     taskPeriod: z.enum(['Today', 'Weekly', 'Monthly', 'Yearly']).optional(),
     priority: z.enum(['High', 'Medium', 'Low']).optional(),
     repeat: z.enum(['Once', 'Daily', 'Weekdays', 'Weekly', 'Monthly']).optional(),
+    locked: z.boolean().optional(),
+    commute: num.max(240).optional(),
+    due: day.optional(),
+    before: hhmm.optional(),
     skip: z.array(day).optional(),
     remind: z.boolean().optional(),
     subtasks: z.array(str).optional(),
@@ -210,6 +215,38 @@ export const prefsSchema = z
       }
     }),
     setup: z.boolean(),
+    brief: day.optional(),
+    energyDay: day.optional(),
+    energyOff: z.boolean().optional(),
+    wake: hhmm.optional(),
+    bed: hhmm.optional(),
+    peak: hhmm.optional(),
+    breakfast: hhmm.optional(),
+    lunch: hhmm.optional(),
+    dinner: hhmm.optional(),
+    energyTime: hhmm.optional(),
+    commute: num.max(240).optional(),
+    focusMinutes: num.max(240).optional(),
+    learn: z.boolean().optional(),
+    memory: z.record(str, str).optional(),
+    foodPrefs: z.record(str, str).optional(),
+    favourites: z.array(str).optional(),
+    rejected: z.array(str).optional(),
+    quietStart: hhmm.optional(),
+    quietEnd: hhmm.optional(),
+    alerts: z.array(str).optional(),
+    revisions: z
+      .record(
+        str,
+        z.object({
+          next: day,
+          level: num,
+          history: z.array(z.number().int().max(3).min(0)),
+          difficulty: str,
+          topic: str,
+        }),
+      )
+      .optional(),
     manualLayout: z.boolean().optional(),
     trackerGoals: z
       .record(

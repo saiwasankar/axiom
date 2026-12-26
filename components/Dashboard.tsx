@@ -1,3 +1,5 @@
+import { Daily } from './Day'
+import { MealHint } from './Meals'
 import { practiceTask } from '@/lib/practice'
 import { arrange, dashboardOrder } from '@/lib/targets'
 import { LateGroup, ReviewLink } from './Review'
@@ -400,7 +402,7 @@ function MealScale({ meals }: { meals: Entry[] }) {
 }
 
 export function Dashboard() {
-  const { prefs, show, period, day, rows, range } = useApp()
+  const { prefs, show, period, day, rows, range, today } = useApp()
   if (period === 'Yearly') return <AnnualDashboard key={day.slice(0, 4)} />
   const tasks = occurrences(
     rows.filter(
@@ -415,6 +417,7 @@ export function Dashboard() {
   const stackStart = Math.min(taskIndex, priorityIndex)
   return (
     <div className="stack">
+      {period === 'Today' && day === today && prefs.setup && !prefs.themePending && <Daily key={today} />}
       <div className="bento packed">
         {visible.map((c, index) => {
           if (stackTasks && index === stackStart)
@@ -714,6 +717,7 @@ function Tile({ name, tasks }: { name: CardName; tasks: Entry[] }) {
       <TargetLabel card={name} />
       {k === 'workout' && <StravaStats logs={list} />}
       {content()}
+      {name === 'Nutrition' && single && day === today && <MealHint />}
     </section>
   )
 }

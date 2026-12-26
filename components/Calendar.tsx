@@ -1,3 +1,4 @@
+import { Timetable } from './Timetable'
 import { CalendarActions, CalendarSelection } from './CalendarActions'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -109,6 +110,7 @@ export default function Calendar() {
           Event
         </Button>
       </Head>
+      <Timetable />
       <CalendarActions entries={entries} move={move}>
         <div className="tabs">
           {(['Today', 'Weekly', 'Monthly', 'Yearly'] as const).map((p, i) => (

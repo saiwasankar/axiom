@@ -1,3 +1,4 @@
+import { Personal } from './Personal'
 import { Notion } from './Notion'
 import { StravaSettings } from './Strava'
 import { useState } from 'react'
@@ -137,6 +138,7 @@ export default function Settings() {
             }}
           >
             <Basics p={p} patch={patch} />
+            <Personal p={p} patch={patch} />
             <h3>Daily targets</h3>
             <Targets draft={p} set={patch} />
             <Schedule p={p} patch={patch} />

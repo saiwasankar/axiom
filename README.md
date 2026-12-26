@@ -37,7 +37,19 @@ The tables have owner-scoped row-level security. The save function runs with cal
 
 Cloud AI requires authenticated Supabase mode. Set the server-only `GEMINI_API_KEY` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. In Vercel, add the key as a production Secret. Alternatively, set `AI_API_KEY` and set `AI_BASE_URL` to a trusted OpenAI-compatible API root and `AI_MODEL` to a model supporting chat completions with JSON output. The example defaults are in [.env.example](.env.example). Never prefix provider credentials with NEXT_PUBLIC. Use provider-side spending limits before enabling access.
 
-**Dictate** listens until you stop it or pause for about three seconds. In signed-in workspaces, Cloud AI sends the recording to the configured Gemini or OpenAI-compatible service for transcription. For a compatible provider, set `AI_TRANSCRIPTION_MODEL` if it uses a different model than `gpt-4o-transcribe`. Select Browser to skip the AXIOM audio upload. Browser speech recognition supplies a live preview and fallback where supported and may process audio remotely. Review the text before submitting. The local planner accepts up to eight short goals, one per line.
+**Dictate** listens until you stop it or pause for about ten seconds. In signed-in workspaces, Cloud AI sends the recording to the configured Gemini or OpenAI-compatible service for transcription. For a compatible provider, set `AI_TRANSCRIPTION_MODEL` if it uses a different model than `gpt-4o-transcribe`. Select Browser to skip the AXIOM audio upload. Browser speech recognition supplies a live preview and fallback where supported and may process audio remotely. Review the text before submitting. The local planner accepts up to eight short goals, one per line.
+
+### Daily planning
+
+On the Today dashboard, open **Plan my day**, type or dictate, then preview and edit the schedule. Fixed events and locked times stay in place. **Undo plan** is available for the last approval while this dashboard stays open, provided the affected records have not changed. The morning briefing uses the workspace time zone and a per-account browser marker, also synced at the next save.
+
+- **Settings → Planning, personalization & reminders** sets planning hours, meal breaks, travel and quiet hours. Save preferences after editing or clearing learned patterns. Notifications require an open app and browser permission.
+- **Calendar → Weekly timetable** accepts manual entries and AI extraction from images or PDFs up to 3 MB. PDFs require Gemini. Preview sends the selected file to the configured provider. Confirm the extracted dates, holidays and times. Select a date to change a single class.
+- **Diet & Nutrition** calculates portions locally. AI meal selection shares food preferences and remaining totals. Prices are indicative Indian rupee estimates. Ingredient filters cannot verify allergens or preparation methods.
+- **Manage LeetCode → Practice history & spaced revision** tracks self-rated attempts separately from solves. Manual logs and opt-in GitHub solution imports rely on your confirmation that the repository contains accepted work. They do not check private judge results.
+- **Evening review** sends summary counts only when you request an AI reflection. Journal text and spending are excluded. Scheduled tasks are separate from completed tracker logs.
+
+Daily AI planning sends the transcript, calendar and task titles, goals and opt-in activity patterns. Disable AI planning for local English rules. Voice transcription has its own provider selector. If a signed-in tab goes offline, leave it open until saving finishes after reconnecting. Pending changes are in memory only.
 
 ### Optional Notion import
 
@@ -76,7 +88,7 @@ pnpm e2e
 
 The unit suite uses PGlite, an embedded PostgreSQL engine, with test auth and storage schemas and two simulated users. It checks the actual migrations, owner isolation, anonymous denial, revision conflicts, photo paths, calculation rules and assistant request validation. Browser tests use isolated Chrome profiles against a test server at 127.0.0.1 on port 3000, configurable via TEST_URL. Do not aim tests at an account with personal data.
 
-For Vercel, import this directory as a Next.js project. Use Node.js 24, the checked-in pnpm lockfile, the default install command and `pnpm build`. Set environment variables in the intended deployment environments, apply the migrations, configure Auth redirect URLs and redeploy after changing public values. Supabase configuration is required for cloud sign-in. This release does not sync offline edits into the cloud.
+For Vercel, import this directory as a Next.js project. Use Node.js 24, the checked-in pnpm lockfile, the default install command and `pnpm build`. Set environment variables in the intended deployment environments, apply the migrations, configure Auth redirect URLs and redeploy after changing public values. Supabase configuration is required for cloud sign-in. This release does not retain unsaved cloud edits across reloads.
 
 Production includes an install manifest, icons and an artwork-only service worker. Use the browser installation menu over HTTPS or localhost. Network access is needed to load the app. Browser reminders run while the app is open with notification permission. Focus and rest timers retain their state in the current tab.
 

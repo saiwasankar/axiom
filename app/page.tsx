@@ -1,4 +1,5 @@
 'use client'
+import { learn, notices, quiet } from '@/lib/personal'
 import { habitUpdates } from '@/lib/routines'
 import { useState, useEffect, useRef } from 'react'
 import { MotionConfig, motion } from 'motion/react'
@@ -46,7 +47,7 @@ export default function App() {
   if (error) return <p className="center">{error}</p>
   if (user === null) return <p className="center">Opening AXIOM…</p>
   return user ? (
-    <Workspace key={user} />
+    <Workspace key={user} user={user} />
   ) : (
     <EmailLogin
       onLocalContinue={() => {
@@ -57,7 +58,11 @@ export default function App() {
     />
   )
 }
-function Workspace() {
+function Workspace({ user }: { user: string }) {
+  const [offline, setOffline] = useState(false)
+  const mounted = useRef(true)
+  const [planText, setPlanText] = useState('')
+  const briefKey = 'axiom.brief.' + user
   const snap = useRef({ data: empty, revision: 0 })
   const [data, setData] = useState<Data | null>(null),
     [problem, setProblem] = useState(''),
@@ -73,6 +78,7 @@ function Workspace() {
     failed = useRef(false),
     pending = useRef(0)
   useEffect(() => {
+    mounted.current = true
     const fromHash = () => {
       const next = routes.find((p) => slug(p) === location.hash.slice(1)) || 'Dashboard'
       setPage(next)
@@ -115,6 +121,7 @@ function Workspace() {
     window.addEventListener('beforeunload', guard)
     document.addEventListener('visibilitychange', lock)
     return () => {
+      mounted.current = false
       clearInterval(interval)
       window.removeEventListener('hashchange', fromHash)
       window.removeEventListener('keydown', keydown)
@@ -134,18 +141,28 @@ function Workspace() {
   useEffect(() => {
     if (
       !data?.prefs.notify ||
+      quiet(data.prefs, time) ||
       !('Notification' in window) ||
       Notification.permission !== 'granted' ||
       lastNotice.current === today + time
     )
       return
     lastNotice.current = today + time
+    const list = notices(data.records, data.prefs, today, time)
     for (const r of data.records)
       if (!r.deleted && !isFinance(r.kind) && r.remind && r.time === time && occurs(r, today))
-        new Notification('AXIOM', { body: r.title })
+        list.push(r.title)
     if (data.prefs.waterInterval && Date.now() - lastWater.current >= data.prefs.waterInterval * 60000) {
-      new Notification('AXIOM', { body: 'Water reminder' })
+      list.push('Water reminder')
       lastWater.current = Date.now()
+    }
+    if (list.length) {
+      const options = { body: [...new Set(list)].slice(0, 3).join(' · '), tag: 'axiom-' + today + time }
+      try {
+        new Notification('AXIOM', options)
+      } catch {
+        navigator.serviceWorker?.ready.then((sw) => sw.showNotification('AXIOM', options)).catch(() => {})
+      }
     }
   }, [time, today, data])
   if (problem)
@@ -184,6 +201,18 @@ function Workspace() {
     queue.current = queue.current.then(async () => {
       if (failed.current) return
       try {
+        if (cloud) {
+          if (!navigator.onLine) {
+            setOffline(true)
+            await new Promise<void>((resolve) =>
+              window.addEventListener('online', () => resolve(), { once: true }),
+            )
+            setOffline(false)
+          }
+          if (!mounted.current) return
+          if ((await cloud.auth.getSession()).data.session?.user.id !== user)
+            throw Error('Account changed. Sign in again.')
+        }
         snap.current = await writeData(snap.current, next)
       } catch (e) {
         failed.current = true
@@ -194,6 +223,8 @@ function Workspace() {
     })
   }
   const update: Store['update'] = (patch, items = []) => {
+    if (prefs.learn && items.length && !patch.memory)
+      patch = { ...patch, memory: learn(prefs, all, items, page) }
     const ids = new Set(items.map((x) => x.id))
     const changed = [...rows.filter((r) => ids.has(r.id)), ...items].filter((r) =>
       ['habit', 'water', 'sleep', 'reading', 'study', 'workout', 'activity'].includes(r.kind),
@@ -210,7 +241,7 @@ function Workspace() {
       checks.forEach((c) => ids.add(c.id))
     }
     replace({
-      prefs: { ...prefs, ...patch },
+      prefs: { ...prefs, ...patch, brief: localStorage.getItem(briefKey) === today ? today : prefs.brief },
       records: [...items, ...data.records.filter((r) => !ids.has(r.id))],
     })
   }
@@ -248,6 +279,9 @@ function Workspace() {
     }
   }
   const store: Store = {
+    briefKey,
+    planText,
+    setPlanText,
     data,
     prefs,
     rows,
@@ -303,7 +337,7 @@ function Workspace() {
         {modal && <Modals key={modal.view + modal.item?.id} />}
         {(toast || saving) && (
           <div role="status" className="toast">
-            {saving ? 'Saving…' : toast}
+            {offline ? 'Offline · Keep this tab open to save on reconnect' : saving ? 'Saving…' : toast}
           </div>
         )}
       </MotionConfig>

@@ -245,6 +245,7 @@ test('planner themes persist and the week strip navigates real dates', async ({ 
   await expect(date).toHaveValue('2026-12-28')
   await page.getByRole('button', { name: 'Today', exact: true }).click()
   for (const [name, id] of [
+    ['Ember', 'ink'],
     ['Original dark', 'classic'],
     ['Northern lights', 'aurora'],
     ['Alpine lake', 'alpine'],

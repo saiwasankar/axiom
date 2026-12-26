@@ -1,23 +1,26 @@
+import { weak } from '@/lib/revision'
 import { cloud } from '@/lib/storage'
 import { pickPractice } from '@/lib/provider'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Check } from 'lucide-react'
 import { useApp } from './ui'
-import { matching, names, topicFor, topics, todaysPractice, type Topic } from '@/lib/practice'
+import { difficulty, matching, names, topicFor, topics, todaysPractice, type Topic } from '@/lib/practice'
 import { solves, problem, githubSolves, withChecks } from '@/lib/leetcode'
 
 export function Practice() {
   const { rows, day, prefs, save, message } = useApp()
   const task = todaysPractice(rows, day)
   const [chosen, choose] = useState<Topic>()
-  const topic = chosen ?? task?.topic ?? 'Arrays'
+  const topic = chosen ?? task?.topic ?? names.find((t) => weak(prefs).includes(t)) ?? 'Arrays'
   const logs = solves(rows, [day, day])
   const remaining =
-    (task?.count ?? prefs.trackerGoals?.['leetcode-day']?.value ?? 2) - matching(logs, task?.topic)
+    (task?.count ?? prefs.trackerGoals?.['leetcode-day']?.value ?? 2) -
+    matching(logs, task?.topic, task?.level)
   const past = new Set(rows.filter((r) => r.category === 'LeetCode').map((r) => r.source))
   const [ai, setAI] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const candidates = topics[topic]
+    .filter((s) => chosen || !task?.level || difficulty(s).toLowerCase() === task.level)
     .filter((s) => !logs.some((l) => l.source === s))
     .sort((a, b) => Number(past.has(a)) - Number(past.has(b)))
   const picks = [...new Set([...ai.filter((s) => candidates.includes(s)), ...candidates])].slice(
@@ -29,7 +32,14 @@ export function Practice() {
     try {
       const result = await pickPractice(
         day,
-        topic,
+        topic +
+          ' · weak topics ' +
+          weak(prefs).slice(0, 5).join(', ') +
+          ' · ' +
+          (prefs.focusMinutes || 45) +
+          ' min · ' +
+          past.size +
+          ' prior problems',
         candidates,
         candidates.filter((s) => past.has(s)),
         picks.length,

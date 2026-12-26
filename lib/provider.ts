@@ -74,3 +74,30 @@ export async function pickPractice(
 export async function goalAddons(message: string, day: string): Promise<string[]> {
   return (await request({ message, day, summary: '' }, '/api/assistant?mode=addons')).ideas
 }
+
+import { intentions } from './day'
+export async function interpret(
+  message: string,
+  day: string,
+  summary: string,
+  timetable = false,
+  file?: File,
+) {
+  let attachment
+  if (file) {
+    if (file.size > 3000000) throw Error('Choose a file under 3 MB.')
+    const data = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result).split(',')[1])
+      reader.onerror = () => reject(Error('File unreadable'))
+      reader.readAsDataURL(file)
+    })
+    attachment = { type: file.type, data }
+  }
+  return intentions.parse(
+    await request(
+      { message, day, summary: summary.slice(0, 8000), file: attachment },
+      '/api/assistant?mode=' + (timetable ? 'timetable' : 'daily'),
+    ),
+  )
+}

@@ -30,7 +30,7 @@ function combinePhrases(parts: string[]) {
   return phrases.join(' ')
 }
 
-const pauseMs = 3200
+const pauseMs = 10000
 
 type Options = {
   lang: string

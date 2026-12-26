@@ -1,3 +1,4 @@
+import { conflict } from '@/lib/day'
 import { requestAssistant } from '@/lib/provider'
 import { cloud } from '@/lib/storage'
 import { WeekDays } from './TaskCapture'
@@ -139,7 +140,7 @@ export function Editor({ item }: { item: Entry }) {
       </select>
     </Field>
   )
-  const check = (key: 'saved' | 'remind', title: string) => (
+  const check = (key: 'saved' | 'remind' | 'locked', title: string) => (
     <label className="check">
       <input type="checkbox" checked={!!r[key]} onChange={(e) => patch({ [key]: e.target.checked })} />
       {title}
@@ -185,6 +186,10 @@ export function Editor({ item }: { item: Entry }) {
     const result = entrySchema.safeParse(r)
     if (!result.success) return setError(result.error.issues[0].message)
     const next = result.data
+    if (next.source === 'timetable' && next.kind === 'event') {
+      const error = conflict(rows, next, prefs)
+      if (error) return setError(error)
+    }
     if (annual) {
       next.tags = stages[0]
       if (!existing && next.day < today && today <= next.end!) next.paceStart = today
@@ -537,6 +542,9 @@ export function Editor({ item }: { item: Entry }) {
               </p>
             </>
           )}
+          {['task', 'event'].includes(k) && check('locked', 'Lock time in planner')}
+          {k === 'task' && num('amount', 'Duration (minutes)')}
+          {k === 'task' && text('due', 'Deadline', false, '', 'date')}
           {k === 'task' && (
             <>
               {options('priority', 'Priority', ['Medium', 'High', 'Low'])}

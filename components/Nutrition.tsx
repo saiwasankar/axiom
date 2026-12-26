@@ -1,3 +1,4 @@
+import { Meals } from './Meals'
 import { Head, Button, Panel, Add, Meter, Stats, useApp } from './ui'
 import { Distribution, Trend } from './Charts'
 import { macros } from '@/lib/model'
@@ -20,6 +21,7 @@ export default function Nutrition() {
         <Add k="meal" text="Log meal" />
       </Head>
       <div className="stack">
+        <Meals />
         <Stats
           items={macros.map((m) => [
             m[0].toUpperCase() + m.slice(1),

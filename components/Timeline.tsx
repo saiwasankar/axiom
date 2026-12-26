@@ -15,7 +15,7 @@ function position(entries: Entry[]) {
   const ends: number[] = []
   const blocks = entries.map((item) => {
     const start = minute(item.time!)
-    const duration = ['event', 'study', 'workout'].includes(item.kind) ? item.amount : undefined
+    const duration = ['event', 'study', 'workout', 'task'].includes(item.kind) ? item.amount : undefined
     const end = Math.min(1440, start + Math.max(30, duration || 30))
     const free = ends.findIndex((value) => value <= start)
     const lane = free < 0 ? ends.length : free

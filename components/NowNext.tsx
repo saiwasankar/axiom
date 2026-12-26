@@ -47,7 +47,7 @@ export function NowNext() {
             return (
               (r.day === day || r.day === midnight) &&
               elapsed >= 0 &&
-              elapsed < (r.kind === 'event' ? r.amount || 1 : 1)
+              elapsed < (['event', 'task'].includes(r.kind) ? r.amount || 1 : 1)
             )
           })
           .at(-1)

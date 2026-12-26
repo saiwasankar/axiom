@@ -45,6 +45,9 @@ export type Modal = {
   step?: number
 }
 export type Store = {
+  briefKey: string
+  planText: string
+  setPlanText: (s: string) => void
   data: Data
   prefs: Prefs
   rows: Entry[]

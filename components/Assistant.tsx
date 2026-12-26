@@ -13,7 +13,7 @@ import { requestAssistant } from '@/lib/provider'
 import { useChatActions } from './useChatActions'
 import { parseCommand } from '@/lib/assistant'
 export default function Assistant() {
-  const { rows, prefs, range, day, today, show, data } = useApp()
+  const { rows, prefs, range, day, today, show, data, go, setDay, setPeriod, setPlanText } = useApp()
   const [q, set] = useState(''),
     [answer, reply] = useState(''),
     [busy, wait] = useState(false),
@@ -86,6 +86,24 @@ export default function Assistant() {
           'Active days ' + (new Set(subset.filter(activity).map((r) => r.day)).size || '—'),
           'Workouts ' + (kind(subset, 'workout').length || '—'),
           'Study minutes ' + (sum(kind(subset, 'study')) || '—'),
+          'Sleep hours ' + sum(kind(subset, 'sleep')),
+          'Journal entries ' + kind(subset, 'journal').length,
+          'LeetCode problems ' +
+            new Set(
+              subset.filter((r) => r.category === 'LeetCode' && r.kind === 'activity').map((r) => r.source),
+            ).size,
+          'Running km ' +
+            sum(
+              subset.filter((r) => r.category === 'Running' && r.kind === 'activity'),
+              (r) => r.distanceKm || r.amount || 0,
+            ),
+          'Meals kcal ' + sum(kind(subset, 'meal'), (r) => (r.calories || 0) * (r.servings || 1)),
+          'Protein grams ' + sum(kind(subset, 'meal'), (r) => (r.protein || 0) * (r.servings || 1)),
+          'Calendar ' +
+            occurrences(kind(rows, 'event'), period)
+              .slice(0, 12)
+              .map((r) => [r.day, r.time, r.title].join(' '))
+              .join(', '),
           'Pages read ' + sum(kind(subset, 'reading')),
           'Water ml ' + (sum(kind(subset, 'water')) || '—'),
           'Habit check-ins ' + (habits.join(', ') || '—'),
@@ -137,7 +155,7 @@ export default function Assistant() {
         title="AI Assistant"
         subtitle={
           online
-            ? 'Shares your message, task, habit and goal names, and progress totals with your provider.'
+            ? 'Shares your message, calendar, task, habit and goal names, and progress totals with your provider.'
             : 'Local commands and summaries • Cloud AI ' + (cloud ? 'off' : 'unavailable')
         }
       />
@@ -186,6 +204,19 @@ export default function Assistant() {
             placeholder="What would you like to review or log?"
             maxLength={30000}
           />
+          {q.trim() && (
+            <button
+              className="link"
+              onClick={() => {
+                setPlanText(q)
+                setDay(today)
+                setPeriod('Today')
+                go('Dashboard')
+              }}
+            >
+              Preview in day planner
+            </button>
+          )}
           <TargetsReview text={q} done={set} />
           <Dictate
             onListening={setListening}

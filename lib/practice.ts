@@ -12,7 +12,8 @@ export const topics = {
     'move-zeroes',
     'merge-sorted-array',
     'rotate-array',
-    'three-sum',
+    '3sum',
+    'trapping-rain-water',
     'majority-element',
   ],
   Strings: [
@@ -45,6 +46,11 @@ export const topics = {
     'first-bad-version',
     'search-in-rotated-sorted-array',
   ],
+  Recursion: ['fibonacci-number', 'powx-n'],
+  'Sliding window': ['minimum-size-subarray-sum', 'permutation-in-string', 'sliding-window-maximum'],
+  Greedy: ['jump-game', 'gas-station', 'partition-labels'],
+  Queues: ['implement-queue-using-stacks', 'design-circular-queue'],
+  Backtracking: ['subsets', 'permutations', 'combination-sum', 'n-queens'],
   Stacks: ['valid-parentheses', 'min-stack', 'daily-temperatures', 'evaluate-reverse-polish-notation'],
 }
 export type Topic = keyof typeof topics
@@ -66,14 +72,16 @@ export function practiceTask(r: Entry) {
   )
     return
   if (!/\bleet\s*code\b/i.test(r.title) && !(topic && /\bsolve\b/i.test(r.title))) return
+  const level = r.title.match(/\b(easy|medium|hard)\b/i)?.[1]?.toLowerCase()
   const title = r.title
+    .replace(/\b(easy|medium|hard|greedy|sliding window|backtracking|queues?|recursion)\b/gi, '')
     .replace(
       /\b(arrays?|strings?|trees?|graphs?|dynamic programming|dp|linked lists?|binary search|stacks?)\b/gi,
       '',
     )
     .replace(/\s+/g, ' ')
   const goal = detect('LeetCode ' + title + ' daily').targets.find((t) => t.field === 'leetcode-day')
-  if (goal) return { topic, count: goal.value }
+  if (goal) return { topic, count: goal.value, level }
 }
 export function todaysPractice(rows: Entry[], day: string) {
   return rows
@@ -81,8 +89,24 @@ export function todaysPractice(rows: Entry[], day: string) {
     .map(practiceTask)
     .find(Boolean)
 }
-export function matching(rows: Entry[], topic?: Topic) {
+export function matching(rows: Entry[], topic?: Topic, level?: string) {
   return new Set(
-    rows.filter((r) => !topic || (r.tags || topicFor(r.source || '')) === topic).map((r) => r.source),
+    rows
+      .filter(
+        (r) =>
+          (!topic || (r.tags || topicFor(r.source || '')) === topic) &&
+          (!level || difficulty(r.source || '').toLowerCase() === level),
+      )
+      .map((r) => r.source),
   ).size
+}
+export function difficulty(slug: string) {
+  if (!topicFor(slug)) return 'Unknown'
+  if (['edit-distance', 'n-queens', 'trapping-rain-water', 'sliding-window-maximum'].includes(slug))
+    return 'Hard'
+  return /^(two-sum|contains-duplicate|best-time-to-buy-and-sell-stock|move-zeroes|merge-sorted-array|majority-element|valid-anagram|longest-common-prefix|valid-palindrome|reverse-string|maximum-depth-of-binary-tree|invert-binary-tree|same-tree|symmetric-tree|flood-fill|climbing-stairs|reverse-linked-list|merge-two-sorted-lists|linked-list-cycle|middle-of-the-linked-list|binary-search|search-insert-position|first-bad-version|valid-parentheses|fibonacci-number|implement-queue-using-stacks)$/.test(
+    slug,
+  )
+    ? 'Easy'
+    : 'Medium'
 }

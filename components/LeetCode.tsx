@@ -1,3 +1,4 @@
+import { Revision } from './Revision'
 import { Practice, RepoSync } from './Practice'
 import { names } from '@/lib/practice'
 import { useState } from 'react'
@@ -52,6 +53,7 @@ export function LeetCodeTile() {
         })}
       </div>
       {period === 'Today' && day <= today && <Practice key={day} />}
+      <Revision compact />
       <RepoSync />
       <button className="tileAction" onClick={open}>
         Log solves &amp; set goals
@@ -85,6 +87,7 @@ export function LeetCodeDialog() {
   }
   return (
     <Pop title="LeetCode">
+      <Revision />
       <div className="stack">
         <form
           className="stack"

@@ -41,7 +41,7 @@ export function withChecks(rows: Entry[], items: Entry[]) {
     for (const task of rows) {
       const target = practiceTask(task)
       if (!target || !occurs(task, day) || completed(rows, { ...task, day })) continue
-      if (matching(logs, target.topic) >= target.count)
+      if (matching(logs, target.topic, target.level) >= target.count)
         checks.push(make('check', day, { title: task.title, parent: task.id, source: 'leetcode-auto' }))
     }
   }
@@ -56,7 +56,7 @@ export function undoSolve(rows: Entry[], item: Entry) {
     if (r.kind !== 'check' || r.day !== item.day || r.source !== 'leetcode-auto') return false
     const task = rows.find((t) => t.id === r.parent)
     const rule = task && practiceTask(task)
-    return rule && matching(logs, rule.topic) < rule.count
+    return rule && matching(logs, rule.topic, rule.level) < rule.count
   })
   return [item, ...checks].map((r) => ({ ...r, deleted: new Date().toISOString() }))
 }
