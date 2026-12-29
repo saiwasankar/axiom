@@ -27,7 +27,6 @@ import {
 } from 'lucide-react'
 import { useApp, Button, Icon, routes, type Page } from './ui'
 import TodoDock from './TodoDock'
-import MountainSketch from './MountainSketch'
 import { ThemePicker } from './ThemePicker'
 import { periods } from '@/lib/model'
 import { fmt, shift, add } from '@/lib/dates'
@@ -246,7 +245,6 @@ function Hero() {
   const h = Number(time.slice(0, 2))
   return (
     <section className="hero axIntro">
-      <MountainSketch />
       <div className="skyFlock" aria-hidden="true">
         {[0, 1, 2, 3].map((bird) => (
           <svg key={bird} viewBox="0 0 24 14">

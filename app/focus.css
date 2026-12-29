@@ -1796,73 +1796,6 @@
 .daily [role='alert'] {
   color: var(--blue);
 }
-:root .mountainSketch {
-  display: none;
-}
-
-:root[data-theme='ink'] .hero.axIntro {
-  position: relative;
-  isolation: isolate;
-}
-
-:root[data-theme='ink'] .hero.axIntro .mountainSketch {
-  display: block;
-  position: absolute;
-  right: 1%;
-  bottom: 0;
-  width: min(46%, 560px);
-  height: auto;
-  color: #292929;
-  opacity: .78;
-  pointer-events: none;
-  z-index: -1;
-}
-
-:root[data-theme='ink'] .hero.axIntro .skyFlock {
-  display: block;
-  position: absolute;
-  top: 3%;
-  right: 21%;
-  width: 12%;
-  height: 15%;
-  pointer-events: none;
-}
-
-:root[data-theme='ink'] .skyFlock svg {
-  position: absolute;
-  width: 18%;
-  fill: #171717;
-  overflow: visible;
-}
-:root[data-theme='ink'] .skyFlock svg:nth-child(2) { left: 29%; top: 45%; }
-:root[data-theme='ink'] .skyFlock svg:nth-child(3) { left: 55%; top: -18%; }
-:root[data-theme='ink'] .skyFlock svg:nth-child(4) { left: 82%; top: 25%; }
-
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-theme='ink'] .skyFlock path {
-    transform-origin: 12px 9px;
-    animation: wingBeat 2.2s ease-in-out infinite;
-  }
-}
-
-@media (max-width: 680px) {
-  :root[data-theme='ink'] .hero.axIntro {
-    padding-top: 54px;
-  }
-  :root[data-theme='ink'] .hero.axIntro .mountainSketch {
-    width: 42%;
-    top: 0;
-    right: 0;
-    bottom: auto;
-    opacity: .65;
-  }
-  :root[data-theme='ink'] .hero.axIntro .skyFlock {
-    top: 3%;
-    right: 32%;
-    width: 15%;
-  }
-}
-
 /* Keep the dashboard rhythm consistent across scenes and screen sizes. */
 :root .shell main > .toolbar {
   margin-block: 12px;
@@ -1885,16 +1818,5 @@
 @media (min-width: 1001px) {
   :root .shell .bento.packed > :is([data-card='Sleep'], [data-card='Top priorities']) {
     flex-basis: calc(25% - 9px);
-  }
-  :root[data-theme='ink'] .hero.axIntro {
-    min-height: clamp(150px, 14vw, 210px);
-  }
-}
-@media (min-width: 681px) {
-  :root[data-theme='ink'] .hero.axIntro {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 8px;
   }
 }
