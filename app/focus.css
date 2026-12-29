@@ -1812,8 +1812,8 @@
   bottom: 0;
   width: min(46%, 560px);
   height: auto;
-  color: #ad6725;
-  opacity: .86;
+  color: #292929;
+  opacity: .78;
   pointer-events: none;
   z-index: -1;
 }
@@ -1831,7 +1831,7 @@
 :root[data-theme='ink'] .skyFlock svg {
   position: absolute;
   width: 18%;
-  fill: #9b581f;
+  fill: #171717;
   overflow: visible;
 }
 :root[data-theme='ink'] .skyFlock svg:nth-child(2) { left: 29%; top: 45%; }
@@ -1860,5 +1860,41 @@
     top: 3%;
     right: 32%;
     width: 15%;
+  }
+}
+
+/* Keep the dashboard rhythm consistent across scenes and screen sizes. */
+:root .shell main > .toolbar {
+  margin-block: 12px;
+}
+:root .shell main > .hero.axIntro + .toolbar {
+  margin-top: 12px;
+}
+:root .shell .bento.packed {
+  gap: 12px;
+  align-items: stretch;
+}
+:root .shell .bento.packed > :is([data-card='Sleep'], [data-card='Top priorities']) {
+  flex-basis: 100%;
+}
+@media (min-width: 681px) {
+  :root .shell .bento.packed > :is([data-card='Sleep'], [data-card='Top priorities']) {
+    flex-basis: calc(50% - 6px);
+  }
+}
+@media (min-width: 1001px) {
+  :root .shell .bento.packed > :is([data-card='Sleep'], [data-card='Top priorities']) {
+    flex-basis: calc(25% - 9px);
+  }
+  :root[data-theme='ink'] .hero.axIntro {
+    min-height: clamp(150px, 14vw, 210px);
+  }
+}
+@media (min-width: 681px) {
+  :root[data-theme='ink'] .hero.axIntro {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
   }
 }
