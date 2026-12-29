@@ -11,7 +11,7 @@ import {
   Circle,
   BookOpen,
 } from 'lucide-react'
-import { useLayoutEffect, useState, useRef } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 import { Button, useApp } from './ui'
 
 const scenes = [
@@ -26,10 +26,14 @@ export function ThemePicker() {
   const firstChoice = !!prefs.themePending && prefs.setup
   const touch = useRef<number | null>(null)
   const [open, setOpen] = useState(false)
-  const [scene, setScene] = useState(() => {
+  const [scene, setScene] = useState<(typeof scenes)[number]>(
+    () => scenes.find((s) => s.id === prefs.theme) ?? scenes[0],
+  )
+  useEffect(() => {
+    // Read legacy browser preferences only after hydration. The account preference wins.
     const saved = prefs.setup ? (prefs.theme ?? localStorage.getItem('axiom.theme')) : 'classic'
-    return scenes.find((s) => s.id === saved) ?? scenes[0]
-  })
+    setScene(scenes.find((s) => s.id === saved) ?? scenes[0])
+  }, [prefs.setup, prefs.theme])
   useLayoutEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]')
     const initialColor = meta?.getAttribute('content')
@@ -41,7 +45,6 @@ export function ThemePicker() {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = scene.id
-    localStorage.setItem('axiom.theme', scene.id)
     const meta = document.querySelector('meta[name="theme-color"]')
     meta?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim())
   }, [scene])
@@ -143,6 +146,7 @@ export function ThemePicker() {
       onOpenChange={(next) => {
         setOpen(next)
         if (!next && (firstChoice || scene.id !== prefs.theme)) {
+          localStorage.setItem('axiom.theme', scene.id)
           update({ theme: scene.id, themePending: false })
           if (firstChoice) show({ view: 'customize' })
         }
